@@ -7,6 +7,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { MetricTypeLabels, type MetricType, formatNumber, formatRate } from '@/types/sales';
 import { ECHARTS_PROVINCE_MAP, PROVINCE_TO_CHINA_ZONE, PROVINCE_TO_REGION, getRegionColor } from '@/lib/constants/regions';
 
+// 中国地图 GeoJSON 缓存
+let chinaMapGeoJson: any = null;
+let mapRegistered = false;
+
 interface ProvinceData {
   name: string;
   value: number;
@@ -32,12 +36,33 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
   const chartRef = useRef<HTMLDivElement>(null);
   const chartInstance = useRef<echarts.ECharts | null>(null);
   const [hoverInfo, setHoverInfo] = useState<ProvinceData | null>(null);
+  const [mapReady, setMapReady] = useState(false);
 
   const metrics: MetricType[] = ['hospital_implant', 'new_hospital', 'channel_sales'];
   const currentData = data[activeTab];
 
+  // 加载中国地图 GeoJSON
   useEffect(() => {
-    if (!chartRef.current) return;
+    if (mapRegistered) {
+      setMapReady(true);
+      return;
+    }
+    
+    fetch('/china.json')
+      .then(res => res.json())
+      .then(geoJson => {
+        chinaMapGeoJson = geoJson;
+        echarts.registerMap('china', geoJson);
+        mapRegistered = true;
+        setMapReady(true);
+      })
+      .catch(err => {
+        console.error('Failed to load China map GeoJSON:', err);
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!chartRef.current || !mapReady) return;
 
     // 初始化图表
     if (!chartInstance.current) {
@@ -232,21 +257,7 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
     return () => {
       window.removeEventListener('resize', handleResize);
     };
-  }, [currentData, activeTab, year, quarter]);
-
-  // 加载中国地图
-  useEffect(() => {
-    // 动态加载中国地图数据
-    fetch('https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json')
-      .then(res => res.json())
-      .then(json => {
-        echarts.registerMap('china', json);
-        chartInstance.current?.resize();
-      })
-      .catch(err => {
-        console.error('加载地图失败:', err);
-      });
-  }, []);
+  }, [currentData, activeTab, year, quarter, mapReady]);
 
   return (
     <Card className="w-full">
@@ -348,9 +359,26 @@ export function SingleChinaMap({
 }) {
   const chartRef = useRef<HTMLDivElement>(null);
   const chartInstance = useRef<echarts.ECharts | null>(null);
+  const [mapReady, setMapReady] = useState(false);
+
+  // 加载中国地图
+  useEffect(() => {
+    if (mapRegistered) {
+      setMapReady(true);
+      return;
+    }
+    fetch('/china.json')
+      .then(res => res.json())
+      .then(geoJson => {
+        echarts.registerMap('china', geoJson);
+        mapRegistered = true;
+        setMapReady(true);
+      })
+      .catch(err => console.error('Failed to load China map:', err));
+  }, []);
 
   useEffect(() => {
-    if (!chartRef.current) return;
+    if (!chartRef.current || !mapReady) return;
 
     if (!chartInstance.current) {
       chartInstance.current = echarts.init(chartRef.current);
@@ -411,16 +439,7 @@ export function SingleChinaMap({
     const handleResize = () => chartInstance.current?.resize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, [data, title]);
-
-  useEffect(() => {
-    fetch('https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json')
-      .then(res => res.json())
-      .then(json => {
-        echarts.registerMap('china', json);
-        chartInstance.current?.resize();
-      });
-  }, []);
+  }, [data, title, mapReady]);
 
   return (
     <Card>

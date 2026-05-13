@@ -326,7 +326,8 @@ function RankingSection({
 // 简单的 Button 组件
 function Button({ children, variant, size, asChild, ...props }: any) {
   if (asChild) {
-    return <Link {...props}>{children}</Link>;
+    // asChild 模式：直接返回 children，children 应该是一个可点击元素（如 Link）
+    return children;
   }
   return <button {...props}>{children}</button>;
 }
