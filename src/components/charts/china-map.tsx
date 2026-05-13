@@ -5,7 +5,7 @@ import * as echarts from 'echarts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { MetricTypeLabels, type MetricType, formatNumber, formatRate } from '@/types/sales';
-import { ECHARTS_PROVINCE_MAP, PROVINCE_TO_CHINA_ZONE, PROVINCE_TO_REGION, getRegionColor } from '@/lib/constants/regions';
+import { ECHARTS_PROVINCE_MAP, PROVINCE_TO_CHINA_ZONE, PROVINCE_TO_REGION, getRegionColor, REGION_COLORS } from '@/lib/constants/regions';
 
 // 中国地图 GeoJSON 缓存
 let chinaMapGeoJson: any = null;
@@ -198,7 +198,7 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
         regions: currentData.map(d => ({
           name: ECHARTS_PROVINCE_MAP[d.name] || d.name,
           itemStyle: {
-            areaColor: d.rate >= 1 ? '#bbf7d0' : d.rate >= 0.8 ? '#fef08a' : '#fecaca',
+            areaColor: getRegionColor(d.region),
           },
         })),
       },
@@ -317,22 +317,16 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
                 </div>
               )}
               
-              {/* 图例 */}
+              {/* 图例 - 大区颜色 */}
               <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-3 z-10 border border-slate-200">
-                <div className="text-xs font-medium text-slate-600 mb-2">达成率图例</div>
-                <div className="flex gap-3 text-xs">
-                  <div className="flex items-center gap-1">
-                    <div className="w-3 h-3 rounded bg-green-200 border border-green-400"></div>
-                    <span>≥100%</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <div className="w-3 h-3 rounded bg-yellow-200 border border-yellow-400"></div>
-                    <span>80-100%</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <div className="w-3 h-3 rounded bg-red-200 border border-red-400"></div>
-                    <span>&lt;80%</span>
-                  </div>
+                <div className="text-xs font-medium text-slate-600 mb-2">大区图例</div>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                  {Object.entries(REGION_COLORS).map(([region, color]) => (
+                    <div key={region} className="flex items-center gap-1.5">
+                      <div className="w-3 h-3 rounded" style={{ backgroundColor: color }}></div>
+                      <span className="text-slate-700">{region}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -425,6 +419,12 @@ export function SingleChinaMap({
         label: { show: true, fontSize: 9 },
         itemStyle: { areaColor: '#e2e8f0', borderColor: '#94a3b8' },
         emphasis: { label: { show: true, fontSize: 11 }, itemStyle: { areaColor: '#dbeafe' } },
+        regions: data.map(d => ({
+          name: ECHARTS_PROVINCE_MAP[d.name] || d.name,
+          itemStyle: {
+            areaColor: getRegionColor(d.region),
+          },
+        })),
       },
       series: [{
         type: 'scatter',
