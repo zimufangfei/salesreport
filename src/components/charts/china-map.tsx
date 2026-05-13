@@ -216,37 +216,6 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
           };
         }),
       },
-      series: [
-        {
-          name: '业绩',
-          type: 'scatter',
-          coordinateSystem: 'geo',
-          symbolSize: (val: number[]) => Math.min(Math.sqrt(val[2]) / 2 + 8, 30),
-          data: scatterData,
-          emphasis: {
-            itemStyle: {
-              shadowBlur: 10,
-              shadowColor: 'rgba(0, 0, 0, 0.3)',
-            },
-          },
-        },
-      ],
-      visualMap: {
-        show: true,
-        min: 0,
-        max: Math.max(...currentData.map(d => d.actual), 100),
-        left: 20,
-        bottom: 20,
-        text: ['高', '低'],
-        calculable: true,
-        seriesIndex: 0,
-        inRange: {
-          color: ['#fef3c7', '#fde68a', '#fcd34d', '#fbbf24', '#f59e0b'],
-        },
-        textStyle: {
-          color: '#475569',
-        },
-      },
     };
 
     chartInstance.current.setOption(option);
@@ -316,6 +285,19 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
                   </div>
                 </div>
               )}
+            </div>
+            
+            {/* 大区颜色图例 */}
+            <div className="mt-4 flex flex-wrap justify-center gap-4">
+              {Object.entries(REGION_COLORS).map(([region, color]) => (
+                <div key={region} className="flex items-center gap-2">
+                  <div 
+                    className="w-4 h-4 rounded" 
+                    style={{ backgroundColor: color }}
+                  />
+                  <span className="text-sm text-slate-600">{region}</span>
+                </div>
+              ))}
             </div>
           </TabsContent>
         </Tabs>
@@ -430,12 +412,6 @@ export function SingleChinaMap({
           };
         }),
       },
-      series: [{
-        type: 'scatter',
-        coordinateSystem: 'geo',
-        symbolSize: (val: number[]) => Math.min(Math.sqrt(val[2]) / 3 + 6, 25),
-        data: scatterData,
-      }],
     };
 
     chartInstance.current.setOption(option);
@@ -450,6 +426,18 @@ export function SingleChinaMap({
       <CardHeader><CardTitle>{title}</CardTitle></CardHeader>
       <CardContent>
         <div ref={chartRef} style={{ width: '100%', height: `${height}px` }} />
+        {/* 大区颜色图例 */}
+        <div className="mt-4 flex flex-wrap justify-center gap-4">
+          {Object.entries(REGION_COLORS).map(([region, color]) => (
+            <div key={region} className="flex items-center gap-2">
+              <div 
+                className="w-4 h-4 rounded" 
+                style={{ backgroundColor: color }}
+              />
+              <span className="text-sm text-slate-600">{region}</span>
+            </div>
+          ))}
+        </div>
       </CardContent>
     </Card>
   );
