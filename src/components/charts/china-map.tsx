@@ -297,52 +297,25 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
             <div className="relative">
               <div ref={chartRef} style={{ width: '100%', height: '550px' }} />
               
-              {/* 悬浮信息卡片 */}
+              {/* 悬浮信息卡片 - 显示大区数据 */}
               {hoverInfo && (
                 <div className="absolute top-4 right-4 bg-white/95 backdrop-blur-sm rounded-lg shadow-xl p-4 z-10 border border-slate-200 max-w-xs">
-                  <h4 className="font-bold text-lg mb-2 text-slate-800">{hoverInfo.name}</h4>
+                  <h4 className="font-bold text-lg mb-2 text-slate-800">{hoverInfo.region}</h4>
+                  <div className="text-xs text-slate-500 mb-2">
+                    {year}年 Q{quarter}
+                  </div>
                   <div className="space-y-1.5 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">大区:</span>
-                      <span className="font-medium">{hoverInfo.region}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">南北区:</span>
-                      <span className="font-medium">{hoverInfo.chinaZone}</span>
-                    </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">目标:</span>
                       <span className="font-medium">{formatNumber(hoverInfo.target)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">业绩:</span>
-                      <span className="font-medium">{formatNumber(hoverInfo.actual)}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-500">达成率:</span>
-                      <span className={`font-bold ${
-                        hoverInfo.rate >= 1 ? 'text-green-600' : 
-                        hoverInfo.rate >= 0.8 ? 'text-yellow-600' : 'text-red-600'
-                      }`}>
-                        {formatRate(hoverInfo.rate)}
-                      </span>
+                      <span className="font-medium text-blue-600">{formatNumber(hoverInfo.actual)}</span>
                     </div>
                   </div>
                 </div>
               )}
-              
-              {/* 图例 - 大区颜色 */}
-              <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-3 z-10 border border-slate-200">
-                <div className="text-xs font-medium text-slate-600 mb-2">大区图例</div>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                  {Object.entries(REGION_COLORS).map(([region, color]) => (
-                    <div key={region} className="flex items-center gap-1.5">
-                      <div className="w-3 h-3 rounded" style={{ backgroundColor: color }}></div>
-                      <span className="text-slate-700">{region}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
             </div>
           </TabsContent>
         </Tabs>
