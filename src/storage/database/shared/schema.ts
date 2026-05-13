@@ -68,21 +68,30 @@ export const salesData = pgTable(
   "sales_data",
   {
     id: serial().primaryKey(),
-    year: integer("year").notNull(),                           // 年份，如 2024
+    year: integer("year").notNull(),                           // 年份，如 2026
     quarter: integer("quarter").notNull(),                     // 季度 1-4
-    month: integer("month"),                                   // 月份 1-12（可选，用于季度内细分）
     
     // 指标类型
     metric_type: varchar("metric_type", { length: 30 }).notNull(), // 'hospital_implant'(医院植入量) | 'new_hospital'(新医院开发) | 'channel_sales'(渠道销售)
+    unit: varchar("unit", { length: 10 }),                      // 单位：万元、家、台
+    
+    // 组织架构信息
+    china_zone: varchar("china_zone", { length: 20 }),          // 南北中国区：南中国区、北中国区
+    china_zone_leader: varchar("china_zone_leader", { length: 50 }), // 南北中国区负责人
+    region: varchar("region", { length: 50 }),                  // 大区：华东区、华北一区等
+    
+    // 人员信息
+    position_type: varchar("position_type", { length: 30 }),    // 职位类别：大区经理、省区经理、销售代表
+    person_name: varchar("person_name", { length: 50 }),        // 姓名
     
     // 数据维度层级
     dimension_type: varchar("dimension_type", { length: 30 }).notNull(), // 'china'(中国区) | 'china_zone'(南北中国区) | 'region'(大区) | 'province'(省区) | 'person'(个人)
-    dimension_id: integer("dimension_id"),                     // 对应维度的ID（region_id 或 sales_people_id）
+    dimension_id: integer("dimension_id"),                      // 对应维度的ID（region_id 或 sales_people_id）
     dimension_name: varchar("dimension_name", { length: 100 }).notNull(), // 维度名称（用于显示，如"北中国区"、"华北一区"）
     
     // 目标与业绩
     target_value: numeric("target_value", { precision: 15, scale: 2 }).notNull(), // 目标值
-    actual_value: numeric("actual_value", { precision: 15, scale: 2 }).notNull().default('0'), // 业绩值
+    actual_value: numeric("actual_value", { precision: 15, scale: 2 }), // 业绩值（可为空）
     
     // 数据来源
     data_source: varchar("data_source", { length: 50 }).default('upload'), // 数据来源: 'upload' | 'system'
@@ -95,7 +104,9 @@ export const salesData = pgTable(
     index("sales_data_metric_type_idx").on(table.metric_type),
     index("sales_data_dimension_type_idx").on(table.dimension_type),
     index("sales_data_dimension_id_idx").on(table.dimension_id),
-    index("sales_data_year_quarter_metric_idx").on(table.year, table.quarter, table.metric_type, table.dimension_type, table.dimension_id),
+    index("sales_data_person_name_idx").on(table.person_name),
+    index("sales_data_region_idx").on(table.region),
+    index("sales_data_year_quarter_metric_idx").on(table.year, table.quarter, table.metric_type, table.dimension_type, table.dimension_name),
   ]
 );
 

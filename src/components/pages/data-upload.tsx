@@ -5,58 +5,144 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, Trash2 } from 'lucide-react';
+import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, Trash2, Eye } from 'lucide-react';
 import * as XLSX from 'xlsx';
-import type { MetricType, DimensionType, Quarter } from '@/types/sales';
-import { MetricTypeLabels, DimensionTypeLabels } from '@/types/sales';
 
-interface ParsedData {
+interface ParsedRecord {
   year: number;
-  quarter: Quarter;
-  metricType: MetricType;
-  dimensionType: DimensionType;
-  records: {
-    dimensionName: string;
-    target: number;
-    actual: number;
-  }[];
+  quarter: number;
+  metric_type: string;
+  metric_name: string;
+  unit: string;
+  china_zone: string;
+  china_zone_leader: string;
+  region: string;
+  position_type: string;
+  person_name: string;
+  dimension_type: string;
+  dimension_name: string;
+  target_value: number;
+  actual_value: number | null;
+}
+
+interface UploadResult {
+  success: boolean;
+  message: string;
+  details?: {
+    inserted: number;
+    updated: number;
+    skipped: number;
+  };
 }
 
 export default function DataUploadPage() {
   const [file, setFile] = useState<File | null>(null);
-  const [parsedData, setParsedData] = useState<ParsedData | null>(null);
+  const [parsedRecords, setParsedRecords] = useState<ParsedRecord[]>([]);
   const [uploading, setUploading] = useState(false);
-  const [uploadResult, setUploadResult] = useState<{ success: boolean; message: string } | null>(null);
-  const [manualEntry, setManualEntry] = useState({
-    year: new Date().getFullYear(),
-    quarter: 1 as Quarter,
-    metricType: 'hospital_implant' as MetricType,
-    dimensionType: 'china_zone' as DimensionType,
-    dimensionName: '',
-    target: 0,
-    actual: 0,
-  });
-  const [manualRecords, setManualRecords] = useState<typeof manualEntry[]>([]);
+  const [uploadResult, setUploadResult] = useState<UploadResult | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
-  // 解析上传的文件
+  // KPI名称映射到 metric_type
+  const metricTypeMap: Record<string, string> = {
+    '医院植入量-PFO': 'hospital_implant',
+    '新医院开发-PFO': 'new_hospital',
+    '渠道销售': 'channel_sales',
+  };
+
+  // 根据职位类别判断维度类型
+  const getDimensionType = (positionType: string): string => {
+    if (positionType.includes('南北中国区') || positionType.includes('中国区负责人')) {
+      return 'china_zone';
+    } else if (positionType === '大区经理') {
+      return 'region';
+    } else if (positionType === '省区经理') {
+      return 'province';
+    } else {
+      return 'person';
+    }
+  };
+
+  // 获取维度名称
+  const getDimensionName = (positionType: string, region: string, personName: string, chinaZone: string): string => {
+    if (positionType.includes('南北中国区') || positionType.includes('中国区负责人')) {
+      return chinaZone;
+    } else if (positionType === '大区经理') {
+      return region;
+    } else {
+      return personName;
+    }
+  };
+
+  // 解析上传的 Excel 文件
   const parseFile = useCallback(async (file: File) => {
     try {
       const data = await file.arrayBuffer();
       const workbook = XLSX.read(data);
       const sheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[sheetName];
-      const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 }) as any[][];
+      const jsonData = XLSX.utils.sheet_to_json(worksheet) as Record<string, any>[];
 
-      // 假设文件格式：第一行是标题，包含 年份、季度、维度名称、目标、业绩
-      // 或者用户手动选择年份、季度、指标类型后上传
-      setUploadResult({ success: true, message: `文件解析成功，共 ${jsonData.length - 1} 条数据` });
+      const records: ParsedRecord[] = [];
+
+      for (const row of jsonData) {
+        const year = Number(row['绩效年度']);
+        const chinaZone = String(row['南北中国区'] || '');
+        const chinaZoneLeader = String(row['南北中国区负责人'] || '');
+        const region = String(row['大区'] || '');
+        const positionType = String(row['职位类别'] || '');
+        const personName = String(row['姓名'] || '');
+        const kpiName = String(row['KPI名称'] || '');
+        const unit = String(row['单位'] || '');
+        const quarterStr = String(row['季度'] || '');
+        const targetValue = Number(row['季度目标']) || 0;
+        const actualValue = row['季度业绩'] !== null && row['季度业绩'] !== undefined && !isNaN(Number(row['季度业绩']))
+          ? Number(row['季度业绩'])
+          : null;
+
+        // 转换季度 Q1-Q4 为 1-4
+        const quarter = quarterStr === 'Q1' ? 1 : quarterStr === 'Q2' ? 2 : quarterStr === 'Q3' ? 3 : quarterStr === 'Q4' ? 4 : 0;
+
+        // 转换 KPI名称
+        const metricType = metricTypeMap[kpiName] || '';
+
+        // 跳过无效数据
+        if (!year || !quarter || !metricType || !positionType) {
+          continue;
+        }
+
+        const dimensionType = getDimensionType(positionType);
+        const dimensionName = getDimensionName(positionType, region, personName, chinaZone);
+
+        records.push({
+          year,
+          quarter,
+          metric_type: metricType,
+          metric_name: kpiName,
+          unit,
+          china_zone: chinaZone,
+          china_zone_leader: chinaZoneLeader,
+          region,
+          position_type: positionType,
+          person_name: personName,
+          dimension_type: dimensionType,
+          dimension_name: dimensionName,
+          target_value: targetValue,
+          actual_value: actualValue,
+        });
+      }
+
+      setParsedRecords(records);
+      setUploadResult({ 
+        success: true, 
+        message: `文件解析成功，共 ${records.length} 条数据（原始数据 ${jsonData.length} 条）` 
+      });
     } catch (error) {
+      console.error('解析错误:', error);
       setUploadResult({ success: false, message: '文件解析失败，请检查文件格式' });
+      setParsedRecords([]);
     }
   }, []);
 
@@ -65,40 +151,38 @@ export default function DataUploadPage() {
     const selectedFile = e.target.files?.[0];
     if (selectedFile) {
       setFile(selectedFile);
+      setUploadResult(null);
       parseFile(selectedFile);
     }
   };
 
   // 提交数据到后端
   const handleSubmit = async () => {
-    if (!parsedData && manualRecords.length === 0) {
+    if (parsedRecords.length === 0) {
       setUploadResult({ success: false, message: '没有数据可上传' });
       return;
     }
 
     setUploading(true);
     try {
-      const records = manualRecords.map(r => ({
-        year: r.year,
-        quarter: r.quarter,
-        metric_type: r.metricType,
-        dimension_type: r.dimensionType,
-        dimension_name: r.dimensionName,
-        target_value: r.target,
-        actual_value: r.actual,
-      }));
-
       const response = await fetch('/api/sales/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ records }),
+        body: JSON.stringify({ records: parsedRecords }),
       });
 
       const result = await response.json();
       
       if (response.ok) {
-        setUploadResult({ success: true, message: `数据上传成功，共 ${result.count} 条` });
-        setManualRecords([]);
+        setUploadResult({ 
+          success: true, 
+          message: `数据上传成功`,
+          details: {
+            inserted: result.inserted || 0,
+            updated: result.updated || 0,
+            skipped: result.skipped || 0,
+          }
+        });
       } else {
         setUploadResult({ success: false, message: result.error || '上传失败' });
       }
@@ -109,280 +193,166 @@ export default function DataUploadPage() {
     }
   };
 
-  // 添加手动记录
-  const addManualRecord = () => {
-    if (manualEntry.dimensionName && manualEntry.target > 0) {
-      setManualRecords([...manualRecords, { ...manualEntry }]);
-      setManualEntry({ ...manualEntry, dimensionName: '', target: 0, actual: 0 });
-    }
+  // 清空数据
+  const handleClear = () => {
+    setFile(null);
+    setParsedRecords([]);
+    setUploadResult(null);
   };
 
-  // 删除记录
-  const removeRecord = (index: number) => {
-    setManualRecords(manualRecords.filter((_, i) => i !== index));
+  // 获取指标显示名称
+  const getMetricLabel = (metricType: string): string => {
+    const labels: Record<string, string> = {
+      'hospital_implant': '医院植入量',
+      'new_hospital': '新医院开发',
+      'channel_sales': '渠道销售',
+    };
+    return labels[metricType] || metricType;
+  };
+
+  // 获取季度显示名称
+  const getQuarterLabel = (quarter: number): string => {
+    return `Q${quarter}`;
   };
 
   return (
     <div className="container mx-auto py-6 space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold">数据上传</h1>
+        <div className="flex gap-2">
+          {parsedRecords.length > 0 && (
+            <>
+              <Button variant="outline" onClick={() => setPreviewOpen(!previewOpen)}>
+                <Eye className="mr-2 h-4 w-4" />
+                {previewOpen ? '隐藏预览' : '预览数据'}
+              </Button>
+              <Button variant="outline" onClick={handleClear}>
+                <Trash2 className="mr-2 h-4 w-4" />
+                清空
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
-      <Tabs defaultValue="file">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="file">文件上传</TabsTrigger>
-          <TabsTrigger value="manual">手动录入</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="file" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>上传 Excel 文件</CardTitle>
-              <CardDescription>
-                支持 .xlsx 和 .xls 格式，文件应包含年份、季度、维度名称、目标值、业绩值等列
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="border-2 border-dashed rounded-lg p-8 text-center">
-                  <Input
-                    type="file"
-                    accept=".xlsx,.xls"
-                    onChange={handleFileChange}
-                    className="hidden"
-                    id="file-upload"
-                  />
-                  <label htmlFor="file-upload" className="cursor-pointer">
-                    <FileSpreadsheet className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                    <p className="text-lg font-medium mb-2">
-                      {file ? file.name : '点击或拖拽文件到此处上传'}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      支持 Excel 文件格式
-                    </p>
-                  </label>
+      <Card>
+        <CardHeader>
+          <CardTitle>上传 Excel 文件</CardTitle>
+          <CardDescription>
+            支持 .xlsx 和 .xls 格式。文件应包含以下列：绩效年度、南北中国区、南北中国区负责人、大区、职位类别、姓名、KPI名称、单位、季度、季度目标、季度业绩
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="border-2 border-dashed rounded-lg p-8 text-center">
+              <Input
+                type="file"
+                accept=".xlsx,.xls"
+                onChange={handleFileChange}
+                className="hidden"
+                id="file-upload"
+              />
+              <label htmlFor="file-upload" className="cursor-pointer">
+                <div className="flex flex-col items-center gap-2">
+                  <div className="p-3 bg-muted rounded-full">
+                    <Upload className="h-6 w-6 text-muted-foreground" />
+                  </div>
+                  <span className="text-sm text-muted-foreground">
+                    点击选择文件或拖拽文件到此处
+                  </span>
+                  {file && (
+                    <Badge variant="secondary" className="mt-2">
+                      <FileSpreadsheet className="mr-1 h-3 w-3" />
+                      {file.name}
+                    </Badge>
+                  )}
                 </div>
+              </label>
+            </div>
 
-                {uploadResult && (
-                  <Alert variant={uploadResult.success ? 'default' : 'destructive'}>
-                    {uploadResult.success ? <CheckCircle className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
-                    <AlertDescription>{uploadResult.message}</AlertDescription>
-                  </Alert>
+            {uploadResult && (
+              <Alert variant={uploadResult.success ? 'default' : 'destructive'}>
+                {uploadResult.success ? (
+                  <CheckCircle className="h-4 w-4" />
+                ) : (
+                  <AlertCircle className="h-4 w-4" />
                 )}
+                <AlertDescription>
+                  {uploadResult.message}
+                  {uploadResult.details && (
+                    <span className="block mt-1 text-sm">
+                      新增: {uploadResult.details.inserted} 条，更新: {uploadResult.details.updated} 条，跳过: {uploadResult.details.skipped} 条
+                    </span>
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
 
-                <Button 
-                  onClick={handleSubmit} 
-                  disabled={!file || uploading}
-                  className="w-full"
-                >
-                  <Upload className="mr-2 h-4 w-4" />
-                  {uploading ? '上传中...' : '上传数据'}
+            {parsedRecords.length > 0 && (
+              <div className="flex justify-end">
+                <Button onClick={handleSubmit} disabled={uploading}>
+                  {uploading ? '上传中...' : '确认上传'}
                 </Button>
               </div>
-            </CardContent>
-          </Card>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
-          {/* 文件格式说明 */}
-          <Card>
-            <CardHeader>
-              <CardTitle>文件格式说明</CardTitle>
-            </CardHeader>
-            <CardContent>
+      {previewOpen && parsedRecords.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>数据预览（前 50 条）</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>列名</TableHead>
-                    <TableHead>说明</TableHead>
-                    <TableHead>示例</TableHead>
+                    <TableHead>年份</TableHead>
+                    <TableHead>季度</TableHead>
+                    <TableHead>指标</TableHead>
+                    <TableHead>南北中国区</TableHead>
+                    <TableHead>大区</TableHead>
+                    <TableHead>职位</TableHead>
+                    <TableHead>姓名</TableHead>
+                    <TableHead>维度</TableHead>
+                    <TableHead className="text-right">目标</TableHead>
+                    <TableHead className="text-right">业绩</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  <TableRow>
-                    <TableCell>年份</TableCell>
-                    <TableCell>数据年份</TableCell>
-                    <TableCell>2024</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>季度</TableCell>
-                    <TableCell>1-4</TableCell>
-                    <TableCell>1</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>指标类型</TableCell>
-                    <TableCell>医院植入量/新医院开发/渠道销售</TableCell>
-                    <TableCell>医院植入量</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>维度类型</TableCell>
-                    <TableCell>中国区/南北中国区/大区/省区/个人</TableCell>
-                    <TableCell>大区</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>维度名称</TableCell>
-                    <TableCell>具体名称</TableCell>
-                    <TableCell>华北一区</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>目标值</TableCell>
-                    <TableCell>季度目标</TableCell>
-                    <TableCell>1000</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>业绩值</TableCell>
-                    <TableCell>实际完成</TableCell>
-                    <TableCell>850</TableCell>
-                  </TableRow>
+                  {parsedRecords.slice(0, 50).map((record, index) => (
+                    <TableRow key={index}>
+                      <TableCell>{record.year}</TableCell>
+                      <TableCell>{getQuarterLabel(record.quarter)}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{getMetricLabel(record.metric_type)}</Badge>
+                      </TableCell>
+                      <TableCell>{record.china_zone}</TableCell>
+                      <TableCell>{record.region}</TableCell>
+                      <TableCell>{record.position_type}</TableCell>
+                      <TableCell>{record.person_name}</TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">{record.dimension_name}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right">{record.target_value}</TableCell>
+                      <TableCell className="text-right">
+                        {record.actual_value !== null ? record.actual_value : '-'}
+                      </TableCell>
+                    </TableRow>
+                  ))}
                 </TableBody>
               </Table>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="manual" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>手动录入数据</CardTitle>
-              <CardDescription>
-                逐条录入销售目标和业绩数据
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                <div>
-                  <Label>年份</Label>
-                  <Input
-                    type="number"
-                    value={manualEntry.year}
-                    onChange={(e) => setManualEntry({ ...manualEntry, year: Number(e.target.value) })}
-                  />
-                </div>
-                <div>
-                  <Label>季度</Label>
-                  <Select
-                    value={String(manualEntry.quarter)}
-                    onValueChange={(v) => setManualEntry({ ...manualEntry, quarter: Number(v) as Quarter })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1">Q1</SelectItem>
-                      <SelectItem value="2">Q2</SelectItem>
-                      <SelectItem value="3">Q3</SelectItem>
-                      <SelectItem value="4">Q4</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label>指标类型</Label>
-                  <Select
-                    value={manualEntry.metricType}
-                    onValueChange={(v) => setManualEntry({ ...manualEntry, metricType: v as MetricType })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Object.entries(MetricTypeLabels).map(([key, label]) => (
-                        <SelectItem key={key} value={key}>{label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label>维度类型</Label>
-                  <Select
-                    value={manualEntry.dimensionType}
-                    onValueChange={(v) => setManualEntry({ ...manualEntry, dimensionType: v as DimensionType })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Object.entries(DimensionTypeLabels).map(([key, label]) => (
-                        <SelectItem key={key} value={key}>{label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-4 mb-4">
-                <div>
-                  <Label>维度名称</Label>
-                  <Input
-                    value={manualEntry.dimensionName}
-                    onChange={(e) => setManualEntry({ ...manualEntry, dimensionName: e.target.value })}
-                    placeholder="如：华北一区"
-                  />
-                </div>
-                <div>
-                  <Label>目标值</Label>
-                  <Input
-                    type="number"
-                    value={manualEntry.target}
-                    onChange={(e) => setManualEntry({ ...manualEntry, target: Number(e.target.value) })}
-                  />
-                </div>
-                <div>
-                  <Label>业绩值</Label>
-                  <Input
-                    type="number"
-                    value={manualEntry.actual}
-                    onChange={(e) => setManualEntry({ ...manualEntry, actual: Number(e.target.value) })}
-                  />
-                </div>
-              </div>
-
-              <Button onClick={addManualRecord} className="mb-4">
-                添加记录
-              </Button>
-
-              {manualRecords.length > 0 && (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>年份</TableHead>
-                      <TableHead>季度</TableHead>
-                      <TableHead>指标</TableHead>
-                      <TableHead>维度</TableHead>
-                      <TableHead>目标</TableHead>
-                      <TableHead>业绩</TableHead>
-                      <TableHead></TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {manualRecords.map((record, index) => (
-                      <TableRow key={index}>
-                        <TableCell>{record.year}</TableCell>
-                        <TableCell>Q{record.quarter}</TableCell>
-                        <TableCell>{MetricTypeLabels[record.metricType]}</TableCell>
-                        <TableCell>{record.dimensionName}</TableCell>
-                        <TableCell>{record.target}</TableCell>
-                        <TableCell>{record.actual}</TableCell>
-                        <TableCell>
-                          <Button variant="ghost" size="sm" onClick={() => removeRecord(index)}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+              {parsedRecords.length > 50 && (
+                <p className="text-center text-sm text-muted-foreground mt-4">
+                  还有 {parsedRecords.length - 50} 条数据未显示
+                </p>
               )}
-
-              <Button 
-                onClick={handleSubmit} 
-                disabled={manualRecords.length === 0 || uploading}
-                className="w-full mt-4"
-              >
-                <Upload className="mr-2 h-4 w-4" />
-                {uploading ? '上传中...' : `上传 ${manualRecords.length} 条数据`}
-              </Button>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

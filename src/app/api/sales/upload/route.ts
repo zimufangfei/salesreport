@@ -7,10 +7,17 @@ interface SalesRecord {
   year: number;
   quarter: number;
   metric_type: string;
+  metric_name: string;
+  unit: string;
+  china_zone: string;
+  china_zone_leader: string;
+  region: string;
+  position_type: string;
+  person_name: string;
   dimension_type: string;
   dimension_name: string;
   target_value: number;
-  actual_value: number;
+  actual_value: number | null;
 }
 
 export async function POST(request: NextRequest) {
@@ -32,10 +39,11 @@ export async function POST(request: NextRequest) {
 
     let insertedCount = 0;
     let updatedCount = 0;
+    let skippedCount = 0;
 
     // 逐条处理，检查是否存在
     for (const record of records) {
-      // 查找是否已存在
+      // 查找是否已存在（按年份、季度、指标、维度类型、维度名称、人员姓名查找）
       const { data: existing, error: queryError } = await client
         .from('sales_data')
         .select('*')
@@ -48,13 +56,16 @@ export async function POST(request: NextRequest) {
 
       if (queryError) {
         console.error('查询错误:', queryError);
+        skippedCount++;
         continue;
       }
 
       if (existing) {
         // 检查数据是否相同
         const targetSame = Number(existing.target_value) === record.target_value;
-        const actualSame = Number(existing.actual_value) === record.actual_value;
+        const actualSame = (existing.actual_value === null && record.actual_value === null) ||
+                          (existing.actual_value !== null && record.actual_value !== null && 
+                           Number(existing.actual_value) === record.actual_value);
 
         if (!targetSame || !actualSame) {
           // 数据不同，更新
@@ -63,13 +74,25 @@ export async function POST(request: NextRequest) {
             .update({
               target_value: record.target_value,
               actual_value: record.actual_value,
+              unit: record.unit,
+              china_zone: record.china_zone,
+              china_zone_leader: record.china_zone_leader,
+              region: record.region,
+              position_type: record.position_type,
+              person_name: record.person_name,
               updated_at: new Date().toISOString(),
             })
             .eq('id', existing.id);
 
           if (!updateError) {
             updatedCount++;
+          } else {
+            console.error('更新错误:', updateError);
+            skippedCount++;
           }
+        } else {
+          // 数据相同，跳过
+          skippedCount++;
         }
       } else {
         // 数据不存在，插入
@@ -79,6 +102,12 @@ export async function POST(request: NextRequest) {
             year: record.year,
             quarter: record.quarter,
             metric_type: record.metric_type,
+            unit: record.unit,
+            china_zone: record.china_zone,
+            china_zone_leader: record.china_zone_leader,
+            region: record.region,
+            position_type: record.position_type,
+            person_name: record.person_name,
             dimension_type: record.dimension_type,
             dimension_name: record.dimension_name,
             target_value: record.target_value,
@@ -88,32 +117,74 @@ export async function POST(request: NextRequest) {
 
         if (!insertError) {
           insertedCount++;
+        } else {
+          console.error('插入错误:', insertError);
+          skippedCount++;
         }
       }
     }
 
-    // 记录上传日志
-    await client
-      .from('upload_logs')
-      .insert({
-        file_name: 'manual_upload',
-        file_type: 'manual',
-        record_count: records.length,
-        is_success: true,
-      });
-
     return NextResponse.json({
       success: true,
-      count: records.length,
+      message: '数据处理完成',
       inserted: insertedCount,
       updated: updatedCount,
-      message: `成功处理 ${records.length} 条数据（新增 ${insertedCount} 条，更新 ${updatedCount} 条）`,
+      skipped: skippedCount,
+      total: records.length,
     });
+
   } catch (error) {
-    console.error('上传错误:', error);
+    console.error('上传处理错误:', error);
     return NextResponse.json(
-      { error: '服务器错误' },
+      { error: '服务器处理错误' },
       { status: 500 }
     );
+  }
+}
+
+// GET 接口：获取已上传数据统计
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const year = searchParams.get('year');
+
+    let query = client
+      .from('sales_data')
+      .select('year, quarter, metric_type, dimension_type, dimension_name', { count: 'exact' });
+
+    if (year) {
+      query = query.eq('year', Number(year));
+    }
+
+    const { data, count, error } = await query;
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    // 按年份、季度、指标统计
+    const stats: Record<string, { year: number; quarter: number; metric: string; count: number }> = {};
+    
+    for (const row of data || []) {
+      const key = `${row.year}-${row.quarter}-${row.metric_type}`;
+      if (!stats[key]) {
+        stats[key] = {
+          year: row.year,
+          quarter: row.quarter,
+          metric: row.metric_type,
+          count: 0,
+        };
+      }
+      stats[key].count++;
+    }
+
+    return NextResponse.json({
+      total: count,
+      stats: Object.values(stats),
+    });
+
+  } catch (error) {
+    console.error('查询错误:', error);
+    return NextResponse.json({ error: '查询失败' }, { status: 500 });
   }
 }
