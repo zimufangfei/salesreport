@@ -90,8 +90,8 @@ export default function DataUploadPage() {
       for (const row of jsonData) {
         const year = Number(row['绩效年度']);
         const chinaZone = String(row['南北中国区'] || '');
-        const chinaZoneLeader = String(row['南北中国区负责人'] || '');
-        const region = String(row['大区'] || '');
+        const chinaZoneLeader = String(row['南北中国区负责人'] || '');  // 新表可能没有此列
+        const region = String(row['大区'] || row['区域'] || '');  // 兼容新旧表列名
         const positionType = String(row['职位类别'] || '');
         const personName = String(row['姓名'] || '');
         const kpiName = String(row['KPI名称'] || '');
