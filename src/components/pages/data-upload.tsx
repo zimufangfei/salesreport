@@ -416,11 +416,11 @@ export default function DataUploadPage() {
                     </div>
                     <div className={`p-2 rounded ${operationMode === 'update' ? 'bg-orange-100 border border-orange-300' : ''}`}>
                       <span className="font-semibold text-orange-700">Update（更新）：</span>
-                      <span className="text-muted-foreground">通过共同索引字段（年份+季度+KPI名称+区域+姓名）在数据库中查找目标记录，找到后用上传数据更新目标值和业绩值等字段。如果数据库中找不到对应记录，则跳过该条数据不处理。</span>
+                      <span className="text-muted-foreground">通过共同索引字段（年份+季度+KPI名称+区域+姓名）在数据库中查找目标记录。如果所有字段值都相同则不做更新；如果有字段值不同则更新相应字段。如果数据库中找不到对应记录，则跳过该条数据不处理。</span>
                     </div>
                     <div className={`p-2 rounded ${operationMode === 'upsert' ? 'bg-green-100 border border-green-300' : ''}`}>
                       <span className="font-semibold text-green-700">Upsert（更新或插入）：</span>
-                      <span className="text-muted-foreground">通过共同索引字段在数据库中查找目标记录。找到则更新该记录；找不到则新增一条记录。这是最常用的模式，可以同时处理新增数据和修改已有数据。</span>
+                      <span className="text-muted-foreground">通过共同索引字段在数据库中查找目标记录。找到则比较所有字段，相同则跳过，不同则更新；找不到则新增一条记录。这是最常用的模式，可以同时处理新增数据和修改已有数据。</span>
                     </div>
                   </div>
                   <div className="pt-2 border-t text-xs text-muted-foreground">

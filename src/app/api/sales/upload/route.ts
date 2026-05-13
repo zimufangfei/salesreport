@@ -109,18 +109,45 @@ export async function POST(request: NextRequest) {
           continue;
         }
 
-        // 存在，更新
+        // 检查所有字段是否相同
+        const allFieldsSame = 
+          existing.metric_type === record.metric_type &&
+          existing.metric_name === record.metric_name &&
+          existing.unit === record.unit &&
+          existing.china_zone === record.china_zone &&
+          existing.china_zone_leader === record.china_zone_leader &&
+          existing.region === record.region &&
+          existing.position_type === record.position_type &&
+          existing.person_name === record.person_name &&
+          existing.dimension_type === record.dimension_type &&
+          existing.dimension_name === record.dimension_name &&
+          Number(existing.target_value) === record.target_value &&
+          ((existing.actual_value === null && record.actual_value === null) ||
+           (existing.actual_value !== null && record.actual_value !== null && 
+            Number(existing.actual_value) === record.actual_value));
+
+        if (allFieldsSame) {
+          // 所有字段相同，跳过
+          skippedCount++;
+          continue;
+        }
+
+        // 有字段不同，更新
         const { error: updateError } = await client
           .from('sales_data')
           .update({
-            target_value: record.target_value,
-            actual_value: record.actual_value,
+            metric_type: record.metric_type,
+            metric_name: record.metric_name,
             unit: record.unit,
             china_zone: record.china_zone,
             china_zone_leader: record.china_zone_leader,
+            region: record.region,
             position_type: record.position_type,
+            person_name: record.person_name,
             dimension_type: record.dimension_type,
             dimension_name: record.dimension_name,
+            target_value: record.target_value,
+            actual_value: record.actual_value,
             updated_at: new Date().toISOString(),
           })
           .eq('id', existing.id);
@@ -151,37 +178,53 @@ export async function POST(request: NextRequest) {
         }
 
         if (existing) {
-          // 检查数据是否相同
-          const targetSame = Number(existing.target_value) === record.target_value;
-          const actualSame = (existing.actual_value === null && record.actual_value === null) ||
-                            (existing.actual_value !== null && record.actual_value !== null && 
-                             Number(existing.actual_value) === record.actual_value);
+          // 检查所有字段是否相同
+          const allFieldsSame = 
+            existing.metric_type === record.metric_type &&
+            existing.metric_name === record.metric_name &&
+            existing.unit === record.unit &&
+            existing.china_zone === record.china_zone &&
+            existing.china_zone_leader === record.china_zone_leader &&
+            existing.region === record.region &&
+            existing.position_type === record.position_type &&
+            existing.person_name === record.person_name &&
+            existing.dimension_type === record.dimension_type &&
+            existing.dimension_name === record.dimension_name &&
+            Number(existing.target_value) === record.target_value &&
+            ((existing.actual_value === null && record.actual_value === null) ||
+             (existing.actual_value !== null && record.actual_value !== null && 
+              Number(existing.actual_value) === record.actual_value));
 
-          if (!targetSame || !actualSame) {
-            // 数据不同，更新
-            const { error: updateError } = await client
-              .from('sales_data')
-              .update({
-                target_value: record.target_value,
-                actual_value: record.actual_value,
-                unit: record.unit,
-                china_zone: record.china_zone,
-                china_zone_leader: record.china_zone_leader,
-                region: record.region,
-                position_type: record.position_type,
-                person_name: record.person_name,
-                updated_at: new Date().toISOString(),
-              })
-              .eq('id', existing.id);
+          if (allFieldsSame) {
+            // 所有字段相同，跳过
+            skippedCount++;
+            continue;
+          }
 
-            if (!updateError) {
-              updatedCount++;
-            } else {
-              console.error('更新错误:', updateError);
-              skippedCount++;
-            }
+          // 有字段不同，更新
+          const { error: updateError } = await client
+            .from('sales_data')
+            .update({
+              metric_type: record.metric_type,
+              metric_name: record.metric_name,
+              unit: record.unit,
+              china_zone: record.china_zone,
+              china_zone_leader: record.china_zone_leader,
+              region: record.region,
+              position_type: record.position_type,
+              person_name: record.person_name,
+              dimension_type: record.dimension_type,
+              dimension_name: record.dimension_name,
+              target_value: record.target_value,
+              actual_value: record.actual_value,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', existing.id);
+
+          if (!updateError) {
+            updatedCount++;
           } else {
-            // 数据相同，跳过
+            console.error('更新错误:', updateError);
             skippedCount++;
           }
         } else {
