@@ -179,7 +179,7 @@ export default function DashboardPage() {
 
         {/* 快速概览 */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {(['hospital_implant', 'new_hospital', 'channel_sales'] as MetricType[]).map(metric => {
+          {(['hospital_implant', 'channel_sales', 'new_hospital'] as MetricType[]).map(metric => {
             const summary = calculateSummary('china_zone', metric);
             const rating = getAchievementRating(summary.rate);
             

@@ -38,7 +38,7 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
   const [hoverInfo, setHoverInfo] = useState<ProvinceData | null>(null);
   const [mapReady, setMapReady] = useState(false);
 
-  const metrics: MetricType[] = ['hospital_implant', 'new_hospital', 'channel_sales'];
+  const metrics: MetricType[] = ['hospital_implant', 'channel_sales', 'new_hospital'];
   const currentData = data[activeTab];
 
   // 加载中国地图 GeoJSON
