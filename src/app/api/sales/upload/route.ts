@@ -46,17 +46,18 @@ export async function POST(request: NextRequest) {
     let updatedCount = 0;
     let skippedCount = 0;
 
-    // 逐条处理，检查是否存在
+    // 逐条处理，使用唯一约束字段判断是否存在
+    // 唯一约束：year + quarter + metric_name + region + person_name
     for (const record of records) {
-      // 查找是否已存在（按年份、季度、指标、维度类型、维度名称、人员姓名查找）
+      // 查找是否已存在（按唯一约束字段查找）
       const { data: existing, error: queryError } = await client
         .from('sales_data')
         .select('*')
         .eq('year', record.year)
         .eq('quarter', record.quarter)
-        .eq('metric_type', record.metric_type)
-        .eq('dimension_type', record.dimension_type)
-        .eq('dimension_name', record.dimension_name)
+        .eq('metric_name', record.metric_name)
+        .eq('region', record.region)
+        .eq('person_name', record.person_name)
         .maybeSingle();
 
       if (queryError) {
