@@ -358,23 +358,33 @@ export default function DataUploadPage() {
                       onChange={() => setOperationMode('insert')}
                       className="sr-only"
                     />
-                    <div className={`px-4 py-2 rounded-xl border-2 transition-all duration-200 ${
+                    <div className={`px-4 py-3 rounded-xl border-2 transition-all duration-200 ${
                       operationMode === 'insert'
                         ? 'bg-gradient-to-br from-blue-50 to-blue-100 border-blue-400 shadow-md'
                         : 'bg-white border-gray-200 hover:border-blue-300 hover:bg-blue-50/50'
                     }`}>
-                      <div className="flex items-center justify-center gap-2">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-base font-bold transition-all ${
+                      <div className="flex items-center gap-3">
+                        {/* 单选按钮圆点 */}
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
                           operationMode === 'insert'
-                            ? 'bg-blue-500 text-white shadow-md'
-                            : 'bg-blue-100 text-blue-600 group-hover:bg-blue-200'
+                            ? 'border-blue-500 bg-blue-500'
+                            : 'border-gray-300 group-hover:border-blue-400'
                         }`}>
-                          I
+                          {operationMode === 'insert' && (
+                            <div className="w-2 h-2 rounded-full bg-white" />
+                          )}
                         </div>
-                        <div className={`font-semibold text-sm transition-colors ${
-                          operationMode === 'insert' ? 'text-blue-700' : 'text-gray-700'
-                        }`}>
-                          Insert
+                        <div className="flex flex-col">
+                          <div className={`font-semibold text-sm transition-colors ${
+                            operationMode === 'insert' ? 'text-blue-700' : 'text-gray-700'
+                          }`}>
+                            Insert
+                          </div>
+                          <div className={`text-xs transition-colors ${
+                            operationMode === 'insert' ? 'text-blue-500' : 'text-gray-500'
+                          }`}>
+                            插入
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -394,23 +404,33 @@ export default function DataUploadPage() {
                       onChange={() => setOperationMode('update')}
                       className="sr-only"
                     />
-                    <div className={`px-4 py-2 rounded-xl border-2 transition-all duration-200 ${
+                    <div className={`px-4 py-3 rounded-xl border-2 transition-all duration-200 ${
                       operationMode === 'update'
                         ? 'bg-gradient-to-br from-orange-50 to-orange-100 border-orange-400 shadow-md'
                         : 'bg-white border-gray-200 hover:border-orange-300 hover:bg-orange-50/50'
                     }`}>
-                      <div className="flex items-center justify-center gap-2">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-base font-bold transition-all ${
+                      <div className="flex items-center gap-3">
+                        {/* 单选按钮圆点 */}
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
                           operationMode === 'update'
-                            ? 'bg-orange-500 text-white shadow-md'
-                            : 'bg-orange-100 text-orange-600 group-hover:bg-orange-200'
+                            ? 'border-orange-500 bg-orange-500'
+                            : 'border-gray-300 group-hover:border-orange-400'
                         }`}>
-                          U
+                          {operationMode === 'update' && (
+                            <div className="w-2 h-2 rounded-full bg-white" />
+                          )}
                         </div>
-                        <div className={`font-semibold text-sm transition-colors ${
-                          operationMode === 'update' ? 'text-orange-700' : 'text-gray-700'
-                        }`}>
-                          Update
+                        <div className="flex flex-col">
+                          <div className={`font-semibold text-sm transition-colors ${
+                            operationMode === 'update' ? 'text-orange-700' : 'text-gray-700'
+                          }`}>
+                            Update
+                          </div>
+                          <div className={`text-xs transition-colors ${
+                            operationMode === 'update' ? 'text-orange-500' : 'text-gray-500'
+                          }`}>
+                            更新
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -430,23 +450,33 @@ export default function DataUploadPage() {
                       onChange={() => setOperationMode('upsert')}
                       className="sr-only"
                     />
-                    <div className={`px-4 py-2 rounded-xl border-2 transition-all duration-200 ${
+                    <div className={`px-4 py-3 rounded-xl border-2 transition-all duration-200 ${
                       operationMode === 'upsert'
                         ? 'bg-gradient-to-br from-green-50 to-green-100 border-green-400 shadow-md'
                         : 'bg-white border-gray-200 hover:border-green-300 hover:bg-green-50/50'
                     }`}>
-                      <div className="flex items-center justify-center gap-2">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-base font-bold transition-all ${
+                      <div className="flex items-center gap-3">
+                        {/* 单选按钮圆点 */}
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
                           operationMode === 'upsert'
-                            ? 'bg-green-500 text-white shadow-md'
-                            : 'bg-green-100 text-green-600 group-hover:bg-green-200'
+                            ? 'border-green-500 bg-green-500'
+                            : 'border-gray-300 group-hover:border-green-400'
                         }`}>
-                          U+
+                          {operationMode === 'upsert' && (
+                            <div className="w-2 h-2 rounded-full bg-white" />
+                          )}
                         </div>
-                        <div className={`font-semibold text-sm transition-colors ${
-                          operationMode === 'upsert' ? 'text-green-700' : 'text-gray-700'
-                        }`}>
-                          Upsert
+                        <div className="flex flex-col">
+                          <div className={`font-semibold text-sm transition-colors ${
+                            operationMode === 'upsert' ? 'text-green-700' : 'text-gray-700'
+                          }`}>
+                            Upsert
+                          </div>
+                          <div className={`text-xs transition-colors ${
+                            operationMode === 'upsert' ? 'text-green-500' : 'text-gray-500'
+                          }`}>
+                            更新或插入
+                          </div>
                         </div>
                       </div>
                     </div>
