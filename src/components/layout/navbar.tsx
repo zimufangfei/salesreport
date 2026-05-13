@@ -27,10 +27,10 @@ export function Navbar() {
 
   const navItems = [
     { href: '/', label: '仪表盘', icon: LayoutDashboard },
-    { href: '/upload', label: '数据上传', icon: Upload },
     { href: '/performance', label: '业绩分析', icon: BarChart3 },
     { href: '/ranking', label: '龙虎榜', icon: Trophy },
     { href: '/table', label: '数据表格', icon: Table2 },
+    { href: '/upload', label: '数据上传', icon: Upload },
   ];
 
   return (

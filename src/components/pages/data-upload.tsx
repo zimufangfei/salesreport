@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, Trash2, Eye } from 'lucide-react';
+import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, Trash2, Eye, Lock } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
 interface ParsedRecord {
@@ -39,11 +39,27 @@ interface UploadResult {
 }
 
 export default function DataUploadPage() {
+  const [password, setPassword] = useState('');
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [parsedRecords, setParsedRecords] = useState<ParsedRecord[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadResult, setUploadResult] = useState<UploadResult | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+
+  // 默认密码
+  const DEFAULT_PASSWORD = '226231';
+
+  // 验证密码
+  const handlePasswordSubmit = () => {
+    if (password === DEFAULT_PASSWORD) {
+      setIsAuthenticated(true);
+      setPasswordError('');
+    } else {
+      setPasswordError('密码错误，请重新输入');
+    }
+  };
 
   // KPI名称映射到 metric_type
   const metricTypeMap: Record<string, string> = {
@@ -217,25 +233,64 @@ export default function DataUploadPage() {
 
   return (
     <div className="container mx-auto py-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">数据上传</h1>
-        <div className="flex gap-2">
-          {parsedRecords.length > 0 && (
-            <>
-              <Button variant="outline" onClick={() => setPreviewOpen(!previewOpen)}>
-                <Eye className="mr-2 h-4 w-4" />
-                {previewOpen ? '隐藏预览' : '预览数据'}
+      {/* 密码验证界面 */}
+      {!isAuthenticated && (
+        <Card className="max-w-md mx-auto">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Lock className="h-5 w-5" />
+              数据上传需要密码验证
+            </CardTitle>
+            <CardDescription>
+              请输入密码以访问数据上传功能
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="password">密码</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  placeholder="请输入密码"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handlePasswordSubmit()}
+                />
+                {passwordError && (
+                  <p className="text-sm text-red-500">{passwordError}</p>
+                )}
+              </div>
+              <Button onClick={handlePasswordSubmit} className="w-full">
+                验证密码
               </Button>
-              <Button variant="outline" onClick={handleClear}>
-                <Trash2 className="mr-2 h-4 w-4" />
-                清空
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
-      <Card>
+      {/* 数据上传界面 */}
+      {isAuthenticated && (
+        <>
+          <div className="flex items-center justify-between">
+            <h1 className="text-3xl font-bold">数据上传</h1>
+            <div className="flex gap-2">
+              {parsedRecords.length > 0 && (
+                <>
+                  <Button variant="outline" onClick={() => setPreviewOpen(!previewOpen)}>
+                    <Eye className="mr-2 h-4 w-4" />
+                    {previewOpen ? '隐藏预览' : '预览数据'}
+                  </Button>
+                  <Button variant="outline" onClick={handleClear}>
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    清空
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+
+          <Card>
         <CardHeader>
           <CardTitle>上传 Excel 文件</CardTitle>
           <CardDescription>
@@ -352,6 +407,8 @@ export default function DataUploadPage() {
             </div>
           </CardContent>
         </Card>
+      )}
+        </>
       )}
     </div>
   );
