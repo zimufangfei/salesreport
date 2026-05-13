@@ -29,10 +29,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '无效的数据' }, { status: 400 });
     }
 
+    // 打印第一条数据用于调试
+    console.log('收到数据条数:', records.length);
+    console.log('第一条数据示例:', JSON.stringify(records[0], null, 2));
+
     // 验证数据格式
     for (const record of records) {
       if (!record.year || !record.quarter || !record.metric_type || 
           !record.dimension_type || !record.dimension_name) {
+        console.error('数据格式不完整:', record);
         return NextResponse.json({ error: '数据格式不完整' }, { status: 400 });
       }
     }
@@ -96,29 +101,32 @@ export async function POST(request: NextRequest) {
         }
       } else {
         // 数据不存在，插入
+        const insertData = {
+          year: record.year,
+          quarter: record.quarter,
+          metric_type: record.metric_type,
+          unit: record.unit,
+          china_zone: record.china_zone,
+          china_zone_leader: record.china_zone_leader,
+          region: record.region,
+          position_type: record.position_type,
+          person_name: record.person_name,
+          dimension_type: record.dimension_type,
+          dimension_name: record.dimension_name,
+          target_value: record.target_value,
+          actual_value: record.actual_value,
+          data_source: 'upload',
+        };
+        
         const { error: insertError } = await client
           .from('sales_data')
-          .insert({
-            year: record.year,
-            quarter: record.quarter,
-            metric_type: record.metric_type,
-            unit: record.unit,
-            china_zone: record.china_zone,
-            china_zone_leader: record.china_zone_leader,
-            region: record.region,
-            position_type: record.position_type,
-            person_name: record.person_name,
-            dimension_type: record.dimension_type,
-            dimension_name: record.dimension_name,
-            target_value: record.target_value,
-            actual_value: record.actual_value,
-            data_source: 'upload',
-          });
+          .insert(insertData);
 
         if (!insertError) {
           insertedCount++;
         } else {
           console.error('插入错误:', insertError);
+          console.error('插入数据:', JSON.stringify(insertData, null, 2));
           skippedCount++;
         }
       }
