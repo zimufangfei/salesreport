@@ -28,6 +28,12 @@ interface ParsedRecord {
   actual_value: number | null;
 }
 
+interface UpdateDetail {
+  index: string;
+  oldValue: Record<string, any>;
+  newValue: Record<string, any>;
+}
+
 interface UploadResult {
   success: boolean;
   message: string;
@@ -36,6 +42,7 @@ interface UploadResult {
     updated: number;
     skipped: number;
   };
+  updateDetails?: UpdateDetail[];
 }
 
 export default function DataUploadPage() {
@@ -203,7 +210,8 @@ export default function DataUploadPage() {
             inserted: result.inserted || 0,
             updated: result.updated || 0,
             skipped: result.skipped || 0,
-          }
+          },
+          updateDetails: result.updateDetails || [],
         });
       } else {
         setUploadResult({ success: false, message: result.error || '上传失败' });
@@ -335,11 +343,12 @@ export default function DataUploadPage() {
             {parsedRecords.length > 0 && (
               <div className="border rounded-lg p-4 space-y-4">
                 <div className="font-medium text-base">数据库操作模式</div>
-                <div className="flex gap-4">
-                  <label className={`flex items-center gap-2 px-4 py-2 rounded-md cursor-pointer border transition-all ${
+                <div className="grid grid-cols-3 gap-4">
+                  {/* Insert 按钮 */}
+                  <label className={`relative group cursor-pointer transition-all duration-200 ${
                     operationMode === 'insert' 
-                      ? 'border-primary bg-primary/10 text-primary' 
-                      : 'border-border hover:border-primary/50'
+                      ? 'ring-2 ring-blue-500 ring-offset-2' 
+                      : 'hover:shadow-lg'
                   }`}>
                     <input
                       type="radio"
@@ -349,20 +358,38 @@ export default function DataUploadPage() {
                       onChange={() => setOperationMode('insert')}
                       className="sr-only"
                     />
-                    <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                      operationMode === 'insert' ? 'border-primary' : 'border-border'
+                    <div className={`p-4 rounded-xl border-2 transition-all duration-200 ${
+                      operationMode === 'insert'
+                        ? 'bg-gradient-to-br from-blue-50 to-blue-100 border-blue-400 shadow-md'
+                        : 'bg-white border-gray-200 hover:border-blue-300 hover:bg-blue-50/50'
                     }`}>
-                      {operationMode === 'insert' && (
-                        <span className="w-2 h-2 rounded-full bg-primary" />
-                      )}
-                    </span>
-                    <span className="font-medium">Insert（插入）</span>
+                      <div className="flex flex-col items-center text-center gap-2">
+                        <div className={`w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold transition-all ${
+                          operationMode === 'insert'
+                            ? 'bg-blue-500 text-white shadow-md'
+                            : 'bg-blue-100 text-blue-600 group-hover:bg-blue-200'
+                        }`}>
+                          I
+                        </div>
+                        <div className={`font-semibold transition-colors ${
+                          operationMode === 'insert' ? 'text-blue-700' : 'text-gray-700'
+                        }`}>
+                          Insert
+                        </div>
+                        <div className={`text-xs transition-colors ${
+                          operationMode === 'insert' ? 'text-blue-600' : 'text-gray-500'
+                        }`}>
+                          插入数据
+                        </div>
+                      </div>
+                    </div>
                   </label>
                   
-                  <label className={`flex items-center gap-2 px-4 py-2 rounded-md cursor-pointer border transition-all ${
+                  {/* Update 按钮 */}
+                  <label className={`relative group cursor-pointer transition-all duration-200 ${
                     operationMode === 'update' 
-                      ? 'border-primary bg-primary/10 text-primary' 
-                      : 'border-border hover:border-primary/50'
+                      ? 'ring-2 ring-orange-500 ring-offset-2' 
+                      : 'hover:shadow-lg'
                   }`}>
                     <input
                       type="radio"
@@ -372,20 +399,38 @@ export default function DataUploadPage() {
                       onChange={() => setOperationMode('update')}
                       className="sr-only"
                     />
-                    <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                      operationMode === 'update' ? 'border-primary' : 'border-border'
+                    <div className={`p-4 rounded-xl border-2 transition-all duration-200 ${
+                      operationMode === 'update'
+                        ? 'bg-gradient-to-br from-orange-50 to-orange-100 border-orange-400 shadow-md'
+                        : 'bg-white border-gray-200 hover:border-orange-300 hover:bg-orange-50/50'
                     }`}>
-                      {operationMode === 'update' && (
-                        <span className="w-2 h-2 rounded-full bg-primary" />
-                      )}
-                    </span>
-                    <span className="font-medium">Update（更新）</span>
+                      <div className="flex flex-col items-center text-center gap-2">
+                        <div className={`w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold transition-all ${
+                          operationMode === 'update'
+                            ? 'bg-orange-500 text-white shadow-md'
+                            : 'bg-orange-100 text-orange-600 group-hover:bg-orange-200'
+                        }`}>
+                          U
+                        </div>
+                        <div className={`font-semibold transition-colors ${
+                          operationMode === 'update' ? 'text-orange-700' : 'text-gray-700'
+                        }`}>
+                          Update
+                        </div>
+                        <div className={`text-xs transition-colors ${
+                          operationMode === 'update' ? 'text-orange-600' : 'text-gray-500'
+                        }`}>
+                          更新数据
+                        </div>
+                      </div>
+                    </div>
                   </label>
                   
-                  <label className={`flex items-center gap-2 px-4 py-2 rounded-md cursor-pointer border transition-all ${
+                  {/* Upsert 按钮 */}
+                  <label className={`relative group cursor-pointer transition-all duration-200 ${
                     operationMode === 'upsert' 
-                      ? 'border-primary bg-primary/10 text-primary' 
-                      : 'border-border hover:border-primary/50'
+                      ? 'ring-2 ring-green-500 ring-offset-2' 
+                      : 'hover:shadow-lg'
                   }`}>
                     <input
                       type="radio"
@@ -395,35 +440,73 @@ export default function DataUploadPage() {
                       onChange={() => setOperationMode('upsert')}
                       className="sr-only"
                     />
-                    <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                      operationMode === 'upsert' ? 'border-primary' : 'border-border'
+                    <div className={`p-4 rounded-xl border-2 transition-all duration-200 ${
+                      operationMode === 'upsert'
+                        ? 'bg-gradient-to-br from-green-50 to-green-100 border-green-400 shadow-md'
+                        : 'bg-white border-gray-200 hover:border-green-300 hover:bg-green-50/50'
                     }`}>
-                      {operationMode === 'upsert' && (
-                        <span className="w-2 h-2 rounded-full bg-primary" />
-                      )}
-                    </span>
-                    <span className="font-medium">Upsert（更新或插入）</span>
+                      <div className="flex flex-col items-center text-center gap-2">
+                        <div className={`w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold transition-all ${
+                          operationMode === 'upsert'
+                            ? 'bg-green-500 text-white shadow-md'
+                            : 'bg-green-100 text-green-600 group-hover:bg-green-200'
+                        }`}>
+                          U+
+                        </div>
+                        <div className={`font-semibold transition-colors ${
+                          operationMode === 'upsert' ? 'text-green-700' : 'text-gray-700'
+                        }`}>
+                          Upsert
+                        </div>
+                        <div className={`text-xs transition-colors ${
+                          operationMode === 'upsert' ? 'text-green-600' : 'text-gray-500'
+                        }`}>
+                          更新或插入
+                        </div>
+                      </div>
+                    </div>
                   </label>
                 </div>
                 
                 {/* 功能说明 */}
-                <div className="bg-muted/50 rounded-lg p-4 text-sm space-y-3">
-                  <div className="font-medium text-base mb-2">功能说明</div>
-                  <div className="grid gap-2">
-                    <div className={`p-2 rounded ${operationMode === 'insert' ? 'bg-blue-100 border border-blue-300' : ''}`}>
-                      <span className="font-semibold text-blue-700">Insert（插入）：</span>
-                      <span className="text-muted-foreground">将上传表格中的数据全部添加到数据库。如果数据库中已存在相同索引（年份+季度+KPI名称+区域+姓名）的记录，旧记录保存，同时插入新记录。</span>
+                <div className="bg-muted/50 rounded-lg p-4 text-sm">
+                  <div className="font-medium text-base mb-3">功能说明</div>
+                  <div className="grid gap-3">
+                    <div className={`p-3 rounded-lg transition-all ${
+                      operationMode === 'insert' 
+                        ? 'bg-blue-50 border-2 border-blue-200' 
+                        : 'bg-white/50'
+                    }`}>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-bold">I</span>
+                        <span className="font-semibold text-blue-700">Insert（插入）</span>
+                      </div>
+                      <p className="text-gray-600 leading-relaxed">将上传表格中的数据全部添加到数据库。如果数据库中已存在相同索引（年份+季度+KPI名称+区域+姓名）的记录，旧记录保存，同时插入新记录。</p>
                     </div>
-                    <div className={`p-2 rounded ${operationMode === 'update' ? 'bg-orange-100 border border-orange-300' : ''}`}>
-                      <span className="font-semibold text-orange-700">Update（更新）：</span>
-                      <span className="text-muted-foreground">通过共同索引字段（年份+季度+KPI名称+区域+姓名）在数据库中查找目标记录。如果所有字段值都相同则不做更新；如果有字段值不同则更新相应字段。如果数据库中找不到对应记录，则跳过该条数据不处理。</span>
+                    <div className={`p-3 rounded-lg transition-all ${
+                      operationMode === 'update' 
+                        ? 'bg-orange-50 border-2 border-orange-200' 
+                        : 'bg-white/50'
+                    }`}>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="w-6 h-6 rounded-full bg-orange-500 text-white flex items-center justify-center text-xs font-bold">U</span>
+                        <span className="font-semibold text-orange-700">Update（更新）</span>
+                      </div>
+                      <p className="text-gray-600 leading-relaxed">通过共同索引字段在数据库中查找目标记录。如果所有字段值都相同则不做更新；如果有字段值不同则更新相应字段。找不到对应记录则跳过。</p>
                     </div>
-                    <div className={`p-2 rounded ${operationMode === 'upsert' ? 'bg-green-100 border border-green-300' : ''}`}>
-                      <span className="font-semibold text-green-700">Upsert（更新或插入）：</span>
-                      <span className="text-muted-foreground">通过共同索引字段在数据库中查找目标记录。找到则比较所有字段，相同则跳过，不同则更新；找不到则新增一条记录。这是最常用的模式，可以同时处理新增数据和修改已有数据。</span>
+                    <div className={`p-3 rounded-lg transition-all ${
+                      operationMode === 'upsert' 
+                        ? 'bg-green-50 border-2 border-green-200' 
+                        : 'bg-white/50'
+                    }`}>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="w-6 h-6 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold">U+</span>
+                        <span className="font-semibold text-green-700">Upsert（更新或插入）</span>
+                      </div>
+                      <p className="text-gray-600 leading-relaxed">通过共同索引字段在数据库中查找目标记录。找到则比较所有字段，相同则跳过，不同则更新；找不到则新增一条记录。这是最常用的模式。</p>
                     </div>
                   </div>
-                  <div className="pt-2 border-t text-xs text-muted-foreground">
+                  <div className="mt-3 pt-3 border-t text-xs text-gray-500">
                     <span className="font-medium">共同索引字段：</span> 绩效年度 + 季度 + KPI名称 + 区域 + 姓名（这5个字段组合确定唯一一条记录）
                   </div>
                 </div>
@@ -446,6 +529,47 @@ export default function DataUploadPage() {
                   )}
                 </AlertDescription>
               </Alert>
+            )}
+
+            {/* 更新详情展示 */}
+            {uploadResult?.success && uploadResult.updateDetails && uploadResult.updateDetails.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">更新详情（共 {uploadResult.updateDetails.length} 条）</CardTitle>
+                  <CardDescription>以下记录已更新，展示了原来的值和更新后的值</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3 max-h-96 overflow-y-auto">
+                    {uploadResult.updateDetails.map((detail, index) => (
+                      <div key={index} className="border rounded-lg p-3 bg-gray-50">
+                        <div className="font-medium text-sm text-gray-700 mb-2">{detail.index}</div>
+                        <div className="grid grid-cols-2 gap-4 text-xs">
+                          <div className="bg-red-50 rounded p-2 border border-red-200">
+                            <div className="font-semibold text-red-700 mb-1">原值</div>
+                            <div className="space-y-1">
+                              <div><span className="text-gray-500">目标:</span> <span className="font-mono">{detail.oldValue.target_value}</span></div>
+                              <div><span className="text-gray-500">业绩:</span> <span className="font-mono">{detail.oldValue.actual_value ?? '-'}</span></div>
+                              <div><span className="text-gray-500">单位:</span> <span className="font-mono">{detail.oldValue.unit}</span></div>
+                              <div><span className="text-gray-500">南北中国区:</span> <span className="font-mono">{detail.oldValue.china_zone}</span></div>
+                              <div><span className="text-gray-500">大区:</span> <span className="font-mono">{detail.oldValue.region}</span></div>
+                            </div>
+                          </div>
+                          <div className="bg-green-50 rounded p-2 border border-green-200">
+                            <div className="font-semibold text-green-700 mb-1">新值</div>
+                            <div className="space-y-1">
+                              <div><span className="text-gray-500">目标:</span> <span className="font-mono">{detail.newValue.target_value}</span></div>
+                              <div><span className="text-gray-500">业绩:</span> <span className="font-mono">{detail.newValue.actual_value ?? '-'}</span></div>
+                              <div><span className="text-gray-500">单位:</span> <span className="font-mono">{detail.newValue.unit}</span></div>
+                              <div><span className="text-gray-500">南北中国区:</span> <span className="font-mono">{detail.newValue.china_zone}</span></div>
+                              <div><span className="text-gray-500">大区:</span> <span className="font-mono">{detail.newValue.region}</span></div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
             )}
 
             {parsedRecords.length > 0 && (

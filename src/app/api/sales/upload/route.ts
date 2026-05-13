@@ -20,6 +20,12 @@ interface SalesRecord {
   actual_value: number | null;
 }
 
+interface UpdateDetail {
+  index: string;  // 索引字段描述
+  oldValue: Record<string, any>;  // 原来的值
+  newValue: Record<string, any>;  // 更新后的值
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -49,6 +55,7 @@ export async function POST(request: NextRequest) {
     let insertedCount = 0;
     let updatedCount = 0;
     let skippedCount = 0;
+    const updateDetails: UpdateDetail[] = [];  // 记录更新详情
 
     // 逐条处理，使用唯一约束字段判断是否存在
     // 唯一约束：year + quarter + metric_name + region + person_name
@@ -132,6 +139,22 @@ export async function POST(request: NextRequest) {
           continue;
         }
 
+        // 记录原来的值
+        const oldValues = {
+          metric_type: existing.metric_type,
+          metric_name: existing.metric_name,
+          unit: existing.unit,
+          china_zone: existing.china_zone,
+          china_zone_leader: existing.china_zone_leader,
+          region: existing.region,
+          position_type: existing.position_type,
+          person_name: existing.person_name,
+          dimension_type: existing.dimension_type,
+          dimension_name: existing.dimension_name,
+          target_value: Number(existing.target_value),
+          actual_value: existing.actual_value !== null ? Number(existing.actual_value) : null,
+        };
+
         // 有字段不同，更新
         const { error: updateError } = await client
           .from('sales_data')
@@ -154,6 +177,25 @@ export async function POST(request: NextRequest) {
 
         if (!updateError) {
           updatedCount++;
+          // 记录更新详情
+          updateDetails.push({
+            index: `${record.year}年 Q${record.quarter} | ${record.metric_name} | ${record.region} | ${record.person_name}`,
+            oldValue: oldValues,
+            newValue: {
+              metric_type: record.metric_type,
+              metric_name: record.metric_name,
+              unit: record.unit,
+              china_zone: record.china_zone,
+              china_zone_leader: record.china_zone_leader,
+              region: record.region,
+              position_type: record.position_type,
+              person_name: record.person_name,
+              dimension_type: record.dimension_type,
+              dimension_name: record.dimension_name,
+              target_value: record.target_value,
+              actual_value: record.actual_value,
+            },
+          });
         } else {
           console.error('更新错误:', updateError);
           skippedCount++;
@@ -201,6 +243,22 @@ export async function POST(request: NextRequest) {
             continue;
           }
 
+          // 记录原来的值
+          const oldValues = {
+            metric_type: existing.metric_type,
+            metric_name: existing.metric_name,
+            unit: existing.unit,
+            china_zone: existing.china_zone,
+            china_zone_leader: existing.china_zone_leader,
+            region: existing.region,
+            position_type: existing.position_type,
+            person_name: existing.person_name,
+            dimension_type: existing.dimension_type,
+            dimension_name: existing.dimension_name,
+            target_value: Number(existing.target_value),
+            actual_value: existing.actual_value !== null ? Number(existing.actual_value) : null,
+          };
+
           // 有字段不同，更新
           const { error: updateError } = await client
             .from('sales_data')
@@ -223,6 +281,25 @@ export async function POST(request: NextRequest) {
 
           if (!updateError) {
             updatedCount++;
+            // 记录更新详情
+            updateDetails.push({
+              index: `${record.year}年 Q${record.quarter} | ${record.metric_name} | ${record.region} | ${record.person_name}`,
+              oldValue: oldValues,
+              newValue: {
+                metric_type: record.metric_type,
+                metric_name: record.metric_name,
+                unit: record.unit,
+                china_zone: record.china_zone,
+                china_zone_leader: record.china_zone_leader,
+                region: record.region,
+                position_type: record.position_type,
+                person_name: record.person_name,
+                dimension_type: record.dimension_type,
+                dimension_name: record.dimension_name,
+                target_value: record.target_value,
+                actual_value: record.actual_value,
+              },
+            });
           } else {
             console.error('更新错误:', updateError);
             skippedCount++;
@@ -270,6 +347,7 @@ export async function POST(request: NextRequest) {
       updated: updatedCount,
       skipped: skippedCount,
       total: records.length,
+      updateDetails: updateDetails,  // 更新详情
     });
 
   } catch (error) {
