@@ -165,7 +165,10 @@ export function formatCurrency(value: number): string {
 }
 
 // 格式化数字
-export function formatNumber(value: number): string {
+export function formatNumber(value: number | null | undefined): string {
+  if (value === null || value === undefined) {
+    return '-';
+  }
   if (value >= 10000) {
     return `${(value / 10000).toFixed(2)}万`;
   }
@@ -173,7 +176,10 @@ export function formatNumber(value: number): string {
 }
 
 // 格式化达成率
-export function formatRate(rate: number): string {
+export function formatRate(rate: number | null | undefined): string {
+  if (rate === null || rate === undefined) {
+    return '-';
+  }
   return `${(rate * 100).toFixed(1)}%`;
 }
 

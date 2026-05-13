@@ -246,7 +246,8 @@ export default function DataTablePage() {
               </TableHeader>
               <TableBody>
                 {paginatedData.map((item) => {
-                  const rate = item.target_value > 0 ? item.actual_value / item.target_value : 0;
+                  const actualValue = item.actual_value ?? 0;
+                  const rate = item.target_value > 0 ? actualValue / item.target_value : 0;
                   const rating = getAchievementRating(rate);
                   
                   return (
@@ -259,7 +260,7 @@ export default function DataTablePage() {
                       <TableCell>{DimensionTypeLabels[item.dimension_type]}</TableCell>
                       <TableCell className="font-medium">{item.dimension_name}</TableCell>
                       <TableCell className="text-right">{formatNumber(item.target_value)}</TableCell>
-                      <TableCell className="text-right">{formatNumber(item.actual_value)}</TableCell>
+                      <TableCell className="text-right">{formatNumber(actualValue)}</TableCell>
                       <TableCell className={`text-right font-bold ${rating.color}`}>
                         {formatRate(rate)}
                       </TableCell>
