@@ -175,14 +175,15 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
         label: {
           show: true,
           fontSize: 10,
-          color: '#475569',
+          fontWeight: 'bold',
+          color: '#1e293b',
         },
         emphasis: {
           label: {
             show: true,
             fontSize: 12,
             fontWeight: 'bold',
-            color: '#1e293b',
+            color: '#0f172a',
           },
           itemStyle: {
             shadowBlur: 10,
@@ -385,10 +386,10 @@ export function SingleChinaMap({
         roam: true,
         zoom: 1.2,
         center: [104, 36],
-        label: { show: true, fontSize: 9 },
+        label: { show: true, fontSize: 9, fontWeight: 'bold', color: '#1e293b' },
         itemStyle: { borderColor: '#94a3b8', borderWidth: 1 },
         emphasis: { 
-          label: { show: true, fontSize: 11, fontWeight: 'bold' },
+          label: { show: true, fontSize: 11, fontWeight: 'bold', color: '#0f172a' },
           itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.3)', borderWidth: 2, borderColor: '#1e293b' }
         },
         regions: data.map(d => {
