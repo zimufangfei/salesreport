@@ -69,52 +69,6 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
       chartInstance.current = echarts.init(chartRef.current);
     }
 
-    // 准备散点数据（省份中心点）
-    const provinceCenters: Record<string, [number, number]> = {
-      '北京': [116.46, 39.92],
-      '天津': [117.2, 39.13],
-      '河北': [114.48, 38.03],
-      '山西': [112.53, 37.87],
-      '内蒙古': [111.65, 40.82],
-      '辽宁': [123.38, 41.8],
-      '吉林': [126.57, 43.87],
-      '黑龙江': [126.63, 45.75],
-      '上海': [121.48, 31.22],
-      '江苏': [118.78, 32.04],
-      '浙江': [120.19, 30.26],
-      '安徽': [117.27, 31.86],
-      '福建': [119.3, 26.08],
-      '江西': [115.89, 28.68],
-      '山东': [117.0, 36.65],
-      '河南': [113.65, 34.76],
-      '湖北': [114.31, 30.52],
-      '湖南': [112.98, 28.12],
-      '广东': [113.23, 23.16],
-      '广西': [108.33, 22.84],
-      '海南': [110.35, 20.02],
-      '重庆': [106.54, 29.59],
-      '四川': [104.06, 30.67],
-      '贵州': [106.71, 26.57],
-      '云南': [102.73, 25.04],
-      '西藏': [91.11, 29.97],
-      '陕西': [108.95, 34.27],
-      '甘肃': [103.73, 36.03],
-      '青海': [101.74, 36.56],
-      '宁夏': [106.27, 38.47],
-      '新疆': [87.68, 43.77],
-    };
-
-    // 散点数据
-    const scatterData = currentData
-      .filter(d => provinceCenters[d.name])
-      .map(d => ({
-        name: d.name,
-        value: [...provinceCenters[d.name], d.actual],
-        itemStyle: {
-          color: d.rate >= 1 ? '#22c55e' : d.rate >= 0.8 ? '#eab308' : '#ef4444',
-        },
-        data: d,
-      }));
 
     // 配置项
     const option: echarts.EChartsOption = {
@@ -132,20 +86,20 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
       tooltip: {
         trigger: 'item',
         formatter: (params: any) => {
-          if (params.seriesType === 'scatter') {
-            const d = params.data?.data;
-            if (!d) return '';
+          if (params.componentType === 'geo') {
+            const provinceName = params.name;
+            const d = currentData.find(item => {
+              const geoName = ECHARTS_PROVINCE_MAP[item.name] || item.name;
+              return geoName === provinceName;
+            });
+            if (!d) return provinceName;
             return `
               <div style="padding: 8px; min-width: 180px;">
-                <strong style="font-size: 14px;">${d.name}</strong><br/>
+                <strong style="font-size: 14px;">${d.region}</strong><br/>
                 <hr style="margin: 4px 0; border-color: #e2e8f0;"/>
                 <div style="display: flex; justify-content: space-between; margin: 2px 0;">
-                  <span style="color: #64748b;">大区:</span>
-                  <span style="font-weight: 500;">${d.region}</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; margin: 2px 0;">
-                  <span style="color: #64748b;">南北区:</span>
-                  <span style="font-weight: 500;">${d.chinaZone}</span>
+                  <span style="color: #64748b;">年份季度:</span>
+                  <span style="font-weight: 500;">${year}年 ${quarter ? `Q${quarter}` : '全年'}</span>
                 </div>
                 <div style="display: flex; justify-content: space-between; margin: 2px 0;">
                   <span style="color: #64748b;">目标:</span>
@@ -154,12 +108,6 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
                 <div style="display: flex; justify-content: space-between; margin: 2px 0;">
                   <span style="color: #64748b;">业绩:</span>
                   <span style="font-weight: 500;">${formatNumber(d.actual)}</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; margin: 2px 0;">
-                  <span style="color: #64748b;">达成率:</span>
-                  <span style="font-weight: 600; color: ${d.rate >= 1 ? '#16a34a' : d.rate >= 0.8 ? '#ca8a04' : '#dc2626'};">
-                    ${formatRate(d.rate)}
-                  </span>
                 </div>
               </div>
             `;
