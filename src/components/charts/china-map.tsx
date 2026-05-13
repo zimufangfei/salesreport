@@ -310,14 +310,6 @@ export function SingleChinaMap({
       '新疆': [87.68, 43.77],
     };
 
-    const scatterData = data
-      .filter(d => provinceCenters[d.name])
-      .map(d => ({
-        name: d.name,
-        value: [...provinceCenters[d.name], d.actual],
-        itemStyle: { color: d.rate >= 1 ? '#22c55e' : d.rate >= 0.8 ? '#eab308' : '#ef4444' },
-      }));
-
     const option: echarts.EChartsOption = {
       backgroundColor: '#f8fafc',
       title: { text: title, left: 'center', top: 10 },

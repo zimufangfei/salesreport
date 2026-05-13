@@ -28,6 +28,7 @@ interface SalesDataItem {
   actual_value: number;
   region?: string;
   china_zone?: string;
+  person_name?: string;
 }
 
 export default function DashboardPage() {
@@ -265,12 +266,13 @@ export default function DashboardPage() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {['北中国区', '南中国区'].map(zone => {
-                // 按 china_zone 字段聚合数据
-                const zoneData = salesData.filter(d => d.china_zone === zone);
+                // 取南北中国区负责人的个人业绩
+                const leaderName = zone === '北中国区' ? '陈璀' : '刘伟';
+                const leaderData = salesData.filter(d => d.person_name === leaderName);
                 
                 // 按指标聚合
                 const metricSummary: Record<string, { target: number; actual: number }> = {};
-                zoneData.forEach(d => {
+                leaderData.forEach(d => {
                   if (!metricSummary[d.metric_type]) {
                     metricSummary[d.metric_type] = { target: 0, actual: 0 };
                   }
@@ -289,7 +291,7 @@ export default function DashboardPage() {
                         {zone}
                       </CardTitle>
                       <CardDescription>
-                        负责人: {zone === '北中国区' ? '陈璀' : '刘伟'}
+                        负责人个人业绩
                       </CardDescription>
                     </CardHeader>
                     <CardContent>

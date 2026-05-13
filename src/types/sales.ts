@@ -71,6 +71,14 @@ export interface SalesDataRecord {
   data_source: string;
   created_at: string;
   updated_at: string | null;
+  // 扩展字段
+  unit?: string;
+  china_zone?: string;
+  china_zone_leader?: string;
+  region?: string;
+  position_type?: string;
+  person_name?: string;
+  metric_name?: string;
 }
 
 // 分析结果
