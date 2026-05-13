@@ -185,22 +185,36 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
             color: '#1e293b',
           },
           itemStyle: {
-            areaColor: '#dbeafe',
             shadowBlur: 10,
-            shadowColor: 'rgba(0, 0, 0, 0.2)',
+            shadowColor: 'rgba(0, 0, 0, 0.3)',
+            borderWidth: 2,
+            borderColor: '#1e293b',
           },
         },
         itemStyle: {
-          areaColor: '#e2e8f0',
           borderColor: '#94a3b8',
           borderWidth: 1,
         },
-        regions: currentData.map(d => ({
-          name: ECHARTS_PROVINCE_MAP[d.name] || d.name,
-          itemStyle: {
-            areaColor: getRegionColor(d.region),
-          },
-        })),
+        regions: currentData.map(d => {
+          const baseColor = getRegionColor(d.region);
+          return {
+            name: ECHARTS_PROVINCE_MAP[d.name] || d.name,
+            itemStyle: {
+              areaColor: baseColor,
+              borderColor: '#94a3b8',
+              borderWidth: 1,
+            },
+            emphasis: {
+              itemStyle: {
+                areaColor: baseColor,
+                shadowBlur: 15,
+                shadowColor: 'rgba(0, 0, 0, 0.4)',
+                borderWidth: 2,
+                borderColor: '#1e293b',
+              },
+            },
+          };
+        }),
       },
       series: [
         {
@@ -417,14 +431,31 @@ export function SingleChinaMap({
         zoom: 1.2,
         center: [104, 36],
         label: { show: true, fontSize: 9 },
-        itemStyle: { areaColor: '#e2e8f0', borderColor: '#94a3b8' },
-        emphasis: { label: { show: true, fontSize: 11 }, itemStyle: { areaColor: '#dbeafe' } },
-        regions: data.map(d => ({
-          name: ECHARTS_PROVINCE_MAP[d.name] || d.name,
-          itemStyle: {
-            areaColor: getRegionColor(d.region),
-          },
-        })),
+        itemStyle: { borderColor: '#94a3b8', borderWidth: 1 },
+        emphasis: { 
+          label: { show: true, fontSize: 11, fontWeight: 'bold' },
+          itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.3)', borderWidth: 2, borderColor: '#1e293b' }
+        },
+        regions: data.map(d => {
+          const baseColor = getRegionColor(d.region);
+          return {
+            name: ECHARTS_PROVINCE_MAP[d.name] || d.name,
+            itemStyle: {
+              areaColor: baseColor,
+              borderColor: '#94a3b8',
+              borderWidth: 1,
+            },
+            emphasis: {
+              itemStyle: {
+                areaColor: baseColor,
+                shadowBlur: 15,
+                shadowColor: 'rgba(0, 0, 0, 0.4)',
+                borderWidth: 2,
+                borderColor: '#1e293b',
+              },
+            },
+          };
+        }),
       },
       series: [{
         type: 'scatter',
