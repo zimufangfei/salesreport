@@ -255,6 +255,82 @@ export default function DashboardPage() {
           })}
         </div>
 
+        {/* 中国区汇总 */}
+        {(() => {
+          // 计算中国区汇总：南北中国区之和
+          const chinaSummary: Record<string, { target: number; actual: number }> = {};
+          
+          ['北中国区', '南中国区'].forEach(zone => {
+            const leaderName = zone === '北中国区' ? '陈璀' : '刘伟';
+            const leaderData = salesData.filter(d => d.person_name === leaderName);
+            const zoneRegions = salesData.filter(d => d.china_zone === zone && d.dimension_type === 'region');
+            
+            // 新医院开发：取各大区之和
+            const newHospitalData = zoneRegions.filter(d => d.metric_type === 'new_hospital');
+            newHospitalData.forEach(d => {
+              if (!chinaSummary['new_hospital']) {
+                chinaSummary['new_hospital'] = { target: 0, actual: 0 };
+              }
+              chinaSummary['new_hospital'].target += Number(d.target_value) || 0;
+              chinaSummary['new_hospital'].actual += Number(d.actual_value) || 0;
+            });
+            
+            // 其他指标：取负责人个人业绩
+            leaderData.forEach(d => {
+              if (d.metric_type !== 'new_hospital') {
+                if (!chinaSummary[d.metric_type]) {
+                  chinaSummary[d.metric_type] = { target: 0, actual: 0 };
+                }
+                chinaSummary[d.metric_type].target += Number(d.target_value) || 0;
+                chinaSummary[d.metric_type].actual += Number(d.actual_value) || 0;
+              }
+            });
+          });
+          
+          return (
+            <Card>
+              <CardHeader>
+                <CardTitle>中国区汇总</CardTitle>
+                <CardDescription>
+                  {quarter ? `${year}年 Q${quarter}` : `${year}年 全年`} · 南北中国区之和
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table className="text-sm">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>指标</TableHead>
+                      <TableHead className="text-right">目标</TableHead>
+                      <TableHead className="text-right">业绩</TableHead>
+                      <TableHead className="text-right">达成率</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {(['hospital_implant', 'new_hospital', 'channel_sales'] as MetricType[]).map(metric => {
+                      const summary = chinaSummary[metric] || { target: 0, actual: 0 };
+                      const rate = summary.target > 0 ? summary.actual / summary.target : 0;
+                      const rating = getAchievementRating(rate);
+                      
+                      return (
+                        <TableRow key={metric}>
+                          <TableCell className="font-medium">
+                            {MetricTypeLabels[metric].replace('-PFO', '')}
+                          </TableCell>
+                          <TableCell className="text-right">{formatNumber(summary.target)}</TableCell>
+                          <TableCell className="text-right">{formatNumber(summary.actual)}</TableCell>
+                          <TableCell className={`text-right font-bold ${rating.color}`}>
+                            {formatRate(rate)}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          );
+        })()}
+
         {/* 南北中国区对比 */}
         <Card>
           <CardHeader>
@@ -266,18 +342,34 @@ export default function DashboardPage() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {['北中国区', '南中国区'].map(zone => {
-                // 取南北中国区负责人的个人业绩
+                // 新医院开发：取该区域内各大区的目标/业绩之和
+                // 其他指标：取负责人个人业绩
                 const leaderName = zone === '北中国区' ? '陈璀' : '刘伟';
                 const leaderData = salesData.filter(d => d.person_name === leaderName);
+                const zoneRegions = salesData.filter(d => d.china_zone === zone && d.dimension_type === 'region');
                 
                 // 按指标聚合
                 const metricSummary: Record<string, { target: number; actual: number }> = {};
-                leaderData.forEach(d => {
-                  if (!metricSummary[d.metric_type]) {
-                    metricSummary[d.metric_type] = { target: 0, actual: 0 };
+                
+                // 新医院开发指标：取各大区之和
+                const newHospitalData = zoneRegions.filter(d => d.metric_type === 'new_hospital');
+                newHospitalData.forEach(d => {
+                  if (!metricSummary['new_hospital']) {
+                    metricSummary['new_hospital'] = { target: 0, actual: 0 };
                   }
-                  metricSummary[d.metric_type].target += Number(d.target_value) || 0;
-                  metricSummary[d.metric_type].actual += Number(d.actual_value) || 0;
+                  metricSummary['new_hospital'].target += Number(d.target_value) || 0;
+                  metricSummary['new_hospital'].actual += Number(d.actual_value) || 0;
+                });
+                
+                // 其他指标：取负责人个人业绩
+                leaderData.forEach(d => {
+                  if (d.metric_type !== 'new_hospital') {
+                    if (!metricSummary[d.metric_type]) {
+                      metricSummary[d.metric_type] = { target: 0, actual: 0 };
+                    }
+                    metricSummary[d.metric_type].target += Number(d.target_value) || 0;
+                    metricSummary[d.metric_type].actual += Number(d.actual_value) || 0;
+                  }
                 });
                 
                 return (
@@ -291,7 +383,7 @@ export default function DashboardPage() {
                         {zone}
                       </CardTitle>
                       <CardDescription>
-                        负责人个人业绩
+                        新医院开发：各大区之和；其他：负责人个人业绩
                       </CardDescription>
                     </CardHeader>
                     <CardContent>
