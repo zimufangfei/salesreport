@@ -47,6 +47,9 @@ export default function DataUploadPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadResult, setUploadResult] = useState<UploadResult | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  
+  // 操作模式: insert | update | upsert
+  const [operationMode, setOperationMode] = useState<'insert' | 'update' | 'upsert'>('upsert');
 
   // 默认密码
   const DEFAULT_PASSWORD = '226231';
@@ -184,7 +187,10 @@ export default function DataUploadPage() {
       const response = await fetch('/api/sales/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ records: parsedRecords }),
+        body: JSON.stringify({ 
+          records: parsedRecords,
+          mode: operationMode 
+        }),
       });
 
       const result = await response.json();
@@ -324,6 +330,105 @@ export default function DataUploadPage() {
                 </div>
               </label>
             </div>
+
+            {/* 操作模式选择 */}
+            {parsedRecords.length > 0 && (
+              <div className="border rounded-lg p-4 space-y-4">
+                <div className="font-medium text-base">数据库操作模式</div>
+                <div className="flex gap-4">
+                  <label className={`flex items-center gap-2 px-4 py-2 rounded-md cursor-pointer border transition-all ${
+                    operationMode === 'insert' 
+                      ? 'border-primary bg-primary/10 text-primary' 
+                      : 'border-border hover:border-primary/50'
+                  }`}>
+                    <input
+                      type="radio"
+                      name="operationMode"
+                      value="insert"
+                      checked={operationMode === 'insert'}
+                      onChange={() => setOperationMode('insert')}
+                      className="sr-only"
+                    />
+                    <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                      operationMode === 'insert' ? 'border-primary' : 'border-border'
+                    }`}>
+                      {operationMode === 'insert' && (
+                        <span className="w-2 h-2 rounded-full bg-primary" />
+                      )}
+                    </span>
+                    <span className="font-medium">Insert（插入）</span>
+                  </label>
+                  
+                  <label className={`flex items-center gap-2 px-4 py-2 rounded-md cursor-pointer border transition-all ${
+                    operationMode === 'update' 
+                      ? 'border-primary bg-primary/10 text-primary' 
+                      : 'border-border hover:border-primary/50'
+                  }`}>
+                    <input
+                      type="radio"
+                      name="operationMode"
+                      value="update"
+                      checked={operationMode === 'update'}
+                      onChange={() => setOperationMode('update')}
+                      className="sr-only"
+                    />
+                    <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                      operationMode === 'update' ? 'border-primary' : 'border-border'
+                    }`}>
+                      {operationMode === 'update' && (
+                        <span className="w-2 h-2 rounded-full bg-primary" />
+                      )}
+                    </span>
+                    <span className="font-medium">Update（更新）</span>
+                  </label>
+                  
+                  <label className={`flex items-center gap-2 px-4 py-2 rounded-md cursor-pointer border transition-all ${
+                    operationMode === 'upsert' 
+                      ? 'border-primary bg-primary/10 text-primary' 
+                      : 'border-border hover:border-primary/50'
+                  }`}>
+                    <input
+                      type="radio"
+                      name="operationMode"
+                      value="upsert"
+                      checked={operationMode === 'upsert'}
+                      onChange={() => setOperationMode('upsert')}
+                      className="sr-only"
+                    />
+                    <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                      operationMode === 'upsert' ? 'border-primary' : 'border-border'
+                    }`}>
+                      {operationMode === 'upsert' && (
+                        <span className="w-2 h-2 rounded-full bg-primary" />
+                      )}
+                    </span>
+                    <span className="font-medium">Upsert（更新或插入）</span>
+                  </label>
+                </div>
+                
+                {/* 功能说明 */}
+                <div className="bg-muted/50 rounded-lg p-4 text-sm space-y-3">
+                  <div className="font-medium text-base mb-2">功能说明</div>
+                  <div className="grid gap-2">
+                    <div className={`p-2 rounded ${operationMode === 'insert' ? 'bg-blue-100 border border-blue-300' : ''}`}>
+                      <span className="font-semibold text-blue-700">Insert（插入）：</span>
+                      <span className="text-muted-foreground">将上传表格中的数据全部添加到数据库。如果数据库中已存在相同索引（年份+季度+KPI名称+区域+姓名）的记录，则跳过该条数据不插入。</span>
+                    </div>
+                    <div className={`p-2 rounded ${operationMode === 'update' ? 'bg-orange-100 border border-orange-300' : ''}`}>
+                      <span className="font-semibold text-orange-700">Update（更新）：</span>
+                      <span className="text-muted-foreground">通过共同索引字段（年份+季度+KPI名称+区域+姓名）在数据库中查找目标记录，找到后用上传数据更新目标值和业绩值等字段。如果数据库中找不到对应记录，则跳过该条数据不处理。</span>
+                    </div>
+                    <div className={`p-2 rounded ${operationMode === 'upsert' ? 'bg-green-100 border border-green-300' : ''}`}>
+                      <span className="font-semibold text-green-700">Upsert（更新或插入）：</span>
+                      <span className="text-muted-foreground">通过共同索引字段在数据库中查找目标记录。找到则更新该记录；找不到则新增一条记录。这是最常用的模式，可以同时处理新增数据和修改已有数据。</span>
+                    </div>
+                  </div>
+                  <div className="pt-2 border-t text-xs text-muted-foreground">
+                    <span className="font-medium">共同索引字段：</span> 绩效年度 + 季度 + KPI名称 + 区域 + 姓名（这5个字段组合确定唯一一条记录）
+                  </div>
+                </div>
+              </div>
+            )}
 
             {uploadResult && (
               <Alert variant={uploadResult.success ? 'default' : 'destructive'}>

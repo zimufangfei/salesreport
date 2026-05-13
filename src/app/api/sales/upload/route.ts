@@ -23,7 +23,10 @@ interface SalesRecord {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { records } = body as { records: SalesRecord[] };
+    const { records, mode } = body as { records: SalesRecord[]; mode?: 'insert' | 'update' | 'upsert' };
+
+    // 默认使用 upsert 模式
+    const operationMode = mode || 'upsert';
 
     if (!records || !Array.isArray(records) || records.length === 0) {
       return NextResponse.json({ error: '无效的数据' }, { status: 400 });
@@ -31,6 +34,7 @@ export async function POST(request: NextRequest) {
 
     // 打印第一条数据用于调试
     console.log('收到数据条数:', records.length);
+    console.log('操作模式:', operationMode);
     console.log('第一条数据示例:', JSON.stringify(records[0], null, 2));
 
     // 验证数据格式
@@ -49,63 +53,37 @@ export async function POST(request: NextRequest) {
     // 逐条处理，使用唯一约束字段判断是否存在
     // 唯一约束：year + quarter + metric_name + region + person_name
     for (const record of records) {
-      // 查找是否已存在（按唯一约束字段查找）
-      const { data: existing, error: queryError } = await client
-        .from('sales_data')
-        .select('*')
-        .eq('year', record.year)
-        .eq('quarter', record.quarter)
-        .eq('metric_name', record.metric_name)
-        .eq('region', record.region)
-        .eq('person_name', record.person_name)
-        .maybeSingle();
+      // 根据操作模式执行不同逻辑
+      if (operationMode === 'insert') {
+        // Insert 模式：直接插入，如果已存在则跳过
+        const { data: existing, error: queryError } = await client
+          .from('sales_data')
+          .select('id')
+          .eq('year', record.year)
+          .eq('quarter', record.quarter)
+          .eq('metric_name', record.metric_name)
+          .eq('region', record.region)
+          .eq('person_name', record.person_name)
+          .maybeSingle();
 
-      if (queryError) {
-        console.error('查询错误:', queryError);
-        skippedCount++;
-        continue;
-      }
-
-      if (existing) {
-        // 检查数据是否相同
-        const targetSame = Number(existing.target_value) === record.target_value;
-        const actualSame = (existing.actual_value === null && record.actual_value === null) ||
-                          (existing.actual_value !== null && record.actual_value !== null && 
-                           Number(existing.actual_value) === record.actual_value);
-
-        if (!targetSame || !actualSame) {
-          // 数据不同，更新
-          const { error: updateError } = await client
-            .from('sales_data')
-            .update({
-              target_value: record.target_value,
-              actual_value: record.actual_value,
-              unit: record.unit,
-              china_zone: record.china_zone,
-              china_zone_leader: record.china_zone_leader,
-              region: record.region,
-              position_type: record.position_type,
-              person_name: record.person_name,
-              updated_at: new Date().toISOString(),
-            })
-            .eq('id', existing.id);
-
-          if (!updateError) {
-            updatedCount++;
-          } else {
-            console.error('更新错误:', updateError);
-            skippedCount++;
-          }
-        } else {
-          // 数据相同，跳过
+        if (queryError) {
+          console.error('查询错误:', queryError);
           skippedCount++;
+          continue;
         }
-      } else {
-        // 数据不存在，插入
+
+        if (existing) {
+          // 已存在，跳过
+          skippedCount++;
+          continue;
+        }
+
+        // 不存在，插入
         const insertData = {
           year: record.year,
           quarter: record.quarter,
           metric_type: record.metric_type,
+          metric_name: record.metric_name,
           unit: record.unit,
           china_zone: record.china_zone,
           china_zone_leader: record.china_zone_leader,
@@ -127,8 +105,139 @@ export async function POST(request: NextRequest) {
           insertedCount++;
         } else {
           console.error('插入错误:', insertError);
-          console.error('插入数据:', JSON.stringify(insertData, null, 2));
           skippedCount++;
+        }
+
+      } else if (operationMode === 'update') {
+        // Update 模式：只更新已存在的记录
+        const { data: existing, error: queryError } = await client
+          .from('sales_data')
+          .select('*')
+          .eq('year', record.year)
+          .eq('quarter', record.quarter)
+          .eq('metric_name', record.metric_name)
+          .eq('region', record.region)
+          .eq('person_name', record.person_name)
+          .maybeSingle();
+
+        if (queryError) {
+          console.error('查询错误:', queryError);
+          skippedCount++;
+          continue;
+        }
+
+        if (!existing) {
+          // 不存在，跳过
+          skippedCount++;
+          continue;
+        }
+
+        // 存在，更新
+        const { error: updateError } = await client
+          .from('sales_data')
+          .update({
+            target_value: record.target_value,
+            actual_value: record.actual_value,
+            unit: record.unit,
+            china_zone: record.china_zone,
+            china_zone_leader: record.china_zone_leader,
+            position_type: record.position_type,
+            dimension_type: record.dimension_type,
+            dimension_name: record.dimension_name,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', existing.id);
+
+        if (!updateError) {
+          updatedCount++;
+        } else {
+          console.error('更新错误:', updateError);
+          skippedCount++;
+        }
+
+      } else {
+        // Upsert 模式（默认）：存在则更新，不存在则插入
+        const { data: existing, error: queryError } = await client
+          .from('sales_data')
+          .select('*')
+          .eq('year', record.year)
+          .eq('quarter', record.quarter)
+          .eq('metric_name', record.metric_name)
+          .eq('region', record.region)
+          .eq('person_name', record.person_name)
+          .maybeSingle();
+
+        if (queryError) {
+          console.error('查询错误:', queryError);
+          skippedCount++;
+          continue;
+        }
+
+        if (existing) {
+          // 检查数据是否相同
+          const targetSame = Number(existing.target_value) === record.target_value;
+          const actualSame = (existing.actual_value === null && record.actual_value === null) ||
+                            (existing.actual_value !== null && record.actual_value !== null && 
+                             Number(existing.actual_value) === record.actual_value);
+
+          if (!targetSame || !actualSame) {
+            // 数据不同，更新
+            const { error: updateError } = await client
+              .from('sales_data')
+              .update({
+                target_value: record.target_value,
+                actual_value: record.actual_value,
+                unit: record.unit,
+                china_zone: record.china_zone,
+                china_zone_leader: record.china_zone_leader,
+                region: record.region,
+                position_type: record.position_type,
+                person_name: record.person_name,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('id', existing.id);
+
+            if (!updateError) {
+              updatedCount++;
+            } else {
+              console.error('更新错误:', updateError);
+              skippedCount++;
+            }
+          } else {
+            // 数据相同，跳过
+            skippedCount++;
+          }
+        } else {
+          // 数据不存在，插入
+          const insertData = {
+            year: record.year,
+            quarter: record.quarter,
+            metric_type: record.metric_type,
+            metric_name: record.metric_name,
+            unit: record.unit,
+            china_zone: record.china_zone,
+            china_zone_leader: record.china_zone_leader,
+            region: record.region,
+            position_type: record.position_type,
+            person_name: record.person_name,
+            dimension_type: record.dimension_type,
+            dimension_name: record.dimension_name,
+            target_value: record.target_value,
+            actual_value: record.actual_value,
+            data_source: 'upload',
+          };
+          
+          const { error: insertError } = await client
+            .from('sales_data')
+            .insert(insertData);
+
+          if (!insertError) {
+            insertedCount++;
+          } else {
+            console.error('插入错误:', insertError);
+            console.error('插入数据:', JSON.stringify(insertData, null, 2));
+            skippedCount++;
+          }
         }
       }
     }
@@ -136,6 +245,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       message: '数据处理完成',
+      mode: operationMode,
       inserted: insertedCount,
       updated: updatedCount,
       skipped: skippedCount,
