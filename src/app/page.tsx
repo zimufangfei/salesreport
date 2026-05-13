@@ -15,8 +15,7 @@ import {
   formatNumber, formatRate, getAchievementRating, getCurrentQuarter 
 } from '@/types/sales';
 import { PROVINCE_TO_CHINA_ZONE, PROVINCE_TO_REGION, CHINA_ZONES, REGIONS } from '@/lib/constants/regions';
-import { LayoutDashboard, Upload, BarChart3, Trophy, Table as TableIcon, RefreshCw, Loader2 } from 'lucide-react';
-import Link from 'next/link';
+import { RefreshCw, Loader2 } from 'lucide-react';
 
 interface SalesDataItem {
   id: number;
@@ -119,43 +118,10 @@ export default function DashboardPage() {
   const quarterOptions = [1, 2, 3, 4];
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* 顶部导航 */}
-      <header className="bg-white border-b sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <h1 className="text-xl font-bold text-slate-800">销售业绩分析报表</h1>
-              <Badge variant={initialized ? 'default' : 'secondary'}>
-                {initialized ? '已初始化' : '初始化中...'}
-              </Badge>
-            </div>
-            
-            <nav className="flex items-center gap-2">
-              <Button variant="ghost" size="sm" asChild>
-                <Link href="/"><LayoutDashboard className="h-4 w-4 mr-1" />仪表盘</Link>
-              </Button>
-              <Button variant="ghost" size="sm" asChild>
-                <Link href="/upload"><Upload className="h-4 w-4 mr-1" />数据上传</Link>
-              </Button>
-              <Button variant="ghost" size="sm" asChild>
-                <Link href="/performance"><BarChart3 className="h-4 w-4 mr-1" />业绩分析</Link>
-              </Button>
-              <Button variant="ghost" size="sm" asChild>
-                <Link href="/ranking"><Trophy className="h-4 w-4 mr-1" />龙虎榜</Link>
-              </Button>
-              <Button variant="ghost" size="sm" asChild>
-                <Link href="/table"><Table className="h-4 w-4 mr-1" />数据表格</Link>
-              </Button>
-            </nav>
-          </div>
-        </div>
-      </header>
-
-      <main className="container mx-auto px-4 py-6 space-y-6">
-        {/* 时间选择器 */}
-        <Card>
-          <CardContent className="py-4">
+    <div className="container mx-auto px-4 py-6 space-y-6">
+      {/* 时间选择器 */}
+      <Card>
+        <CardContent className="py-4">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">年份:</span>
@@ -313,7 +279,6 @@ export default function DashboardPage() {
             </div>
           </CardContent>
         </Card>
-      </main>
     </div>
   );
 }

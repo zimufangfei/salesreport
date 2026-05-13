@@ -14,8 +14,7 @@ import {
   type MetricType, type DimensionType,
   formatNumber, formatRate, getAchievementRating
 } from '@/types/sales';
-import { ArrowLeft, Loader2 } from 'lucide-react';
-import Link from 'next/link';
+import { Loader2 } from 'lucide-react';
 
 interface SalesDataItem {
   id: number;
@@ -207,21 +206,10 @@ export default function PerformancePage() {
   const quarterTrendData = prepareQuarterTrend();
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-6">
-        {/* 页面标题 */}
-        <div className="flex items-center gap-4 mb-6">
-          <Link href="/">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-          </Link>
-          <h1 className="text-2xl font-bold">销售业绩展示</h1>
-        </div>
-
-        {/* 筛选条件 */}
-        <Card className="mb-6">
-          <CardContent className="pt-6">
+    <div className="container mx-auto px-4 py-6">
+      {/* 筛选条件 */}
+      <Card className="mb-6">
+        <CardContent className="pt-6">
             <div className="flex flex-wrap gap-4 items-center">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">年度：</span>
@@ -391,7 +379,6 @@ export default function PerformancePage() {
             })}
           </TabsContent>
         </Tabs>
-      </div>
     </div>
   );
 }

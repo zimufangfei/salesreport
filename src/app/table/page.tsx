@@ -12,8 +12,7 @@ import {
   type MetricType, type DimensionType,
   formatNumber, formatRate, getAchievementRating, getCurrentQuarter
 } from '@/types/sales';
-import { ArrowLeft, Loader2, Search, Download, ChevronLeft, ChevronRight } from 'lucide-react';
-import Link from 'next/link';
+import { Loader2, Search, Download, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface SalesDataItem {
   id: number;
@@ -118,25 +117,10 @@ export default function DataTablePage() {
   const dimensionOptions: DimensionType[] = ['china', 'china_zone', 'region', 'province', 'person'];
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* 顶部导航 */}
-      <header className="bg-white border-b sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Button variant="ghost" size="sm" asChild>
-                <Link href="/"><ArrowLeft className="h-4 w-4 mr-1" />返回</Link>
-              </Button>
-              <h1 className="text-xl font-bold text-slate-800">数据表格</h1>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <main className="container mx-auto px-4 py-6 space-y-6">
-        {/* 筛选器 */}
-        <Card>
-          <CardContent className="py-4">
+    <div className="container mx-auto px-4 py-6 space-y-6">
+      {/* 筛选器 */}
+      <Card>
+        <CardContent className="py-4">
             <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">年份:</span>
@@ -322,7 +306,6 @@ export default function DataTablePage() {
             )}
           </CardContent>
         </Card>
-      </main>
     </div>
   );
 }

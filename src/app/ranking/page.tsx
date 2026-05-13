@@ -12,8 +12,7 @@ import {
   type MetricType, type DimensionType,
   formatNumber, formatRate, getAchievementRating, getCurrentQuarter
 } from '@/types/sales';
-import { ArrowLeft, Loader2, Trophy, Medal } from 'lucide-react';
-import Link from 'next/link';
+import { Loader2, Trophy, Medal } from 'lucide-react';
 
 interface SalesDataItem {
   id: number;
@@ -91,25 +90,10 @@ export default function RankingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* 顶部导航 */}
-      <header className="bg-white border-b sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Button variant="ghost" size="sm" asChild>
-                <Link href="/"><ArrowLeft className="h-4 w-4 mr-1" />返回</Link>
-              </Button>
-              <h1 className="text-xl font-bold text-slate-800">季度销售龙虎榜</h1>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <main className="container mx-auto px-4 py-6 space-y-6">
-        {/* 时间选择器 */}
-        <Card>
-          <CardContent className="py-4">
+    <div className="container mx-auto px-4 py-6 space-y-6">
+      {/* 时间选择器 */}
+      <Card>
+        <CardContent className="py-4">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">年份:</span>
@@ -254,7 +238,6 @@ export default function RankingPage() {
             ))}
           </TabsContent>
         </Tabs>
-      </main>
     </div>
   );
 }
