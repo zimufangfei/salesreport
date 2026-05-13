@@ -55,38 +55,7 @@ export async function POST(request: NextRequest) {
     for (const record of records) {
       // 根据操作模式执行不同逻辑
       if (operationMode === 'insert') {
-        // Insert 模式：无条件插入所有数据，如果已存在则先删除再插入
-        const { data: existing, error: queryError } = await client
-          .from('sales_data')
-          .select('id')
-          .eq('year', record.year)
-          .eq('quarter', record.quarter)
-          .eq('metric_name', record.metric_name)
-          .eq('region', record.region)
-          .eq('person_name', record.person_name)
-          .maybeSingle();
-
-        if (queryError) {
-          console.error('查询错误:', queryError);
-          skippedCount++;
-          continue;
-        }
-
-        if (existing) {
-          // 已存在，先删除旧记录
-          const { error: deleteError } = await client
-            .from('sales_data')
-            .delete()
-            .eq('id', existing.id);
-          
-          if (deleteError) {
-            console.error('删除旧记录错误:', deleteError);
-            skippedCount++;
-            continue;
-          }
-        }
-
-        // 插入新记录
+        // Insert 模式：直接插入所有数据，不检查是否存在
         const insertData = {
           year: record.year,
           quarter: record.quarter,

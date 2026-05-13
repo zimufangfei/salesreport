@@ -412,7 +412,7 @@ export default function DataUploadPage() {
                   <div className="grid gap-2">
                     <div className={`p-2 rounded ${operationMode === 'insert' ? 'bg-blue-100 border border-blue-300' : ''}`}>
                       <span className="font-semibold text-blue-700">Insert（插入）：</span>
-                      <span className="text-muted-foreground">将上传表格中的数据全部添加到数据库。如果数据库中已存在相同索引（年份+季度+KPI名称+区域+姓名）的记录，则先删除旧记录再插入新记录，确保所有上传数据都被插入。</span>
+                      <span className="text-muted-foreground">将上传表格中的数据全部添加到数据库。如果数据库中已存在相同索引（年份+季度+KPI名称+区域+姓名）的记录，旧记录保存，同时插入新记录。</span>
                     </div>
                     <div className={`p-2 rounded ${operationMode === 'update' ? 'bg-orange-100 border border-orange-300' : ''}`}>
                       <span className="font-semibold text-orange-700">Update（更新）：</span>
