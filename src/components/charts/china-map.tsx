@@ -28,7 +28,7 @@ interface ChinaMapsProps {
     channel_sales: ProvinceData[];
   };
   year: number;
-  quarter: number;
+  quarter: number | null;
 }
 
 export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
@@ -120,7 +120,7 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
     const option: echarts.EChartsOption = {
       backgroundColor: '#f8fafc',
       title: {
-        text: `${MetricTypeLabels[activeTab]} - ${year}年Q${quarter}`,
+        text: `${MetricTypeLabels[activeTab]} - ${year}年${quarter ? `Q${quarter}` : '全年'}`,
         left: 'center',
         top: 10,
         textStyle: {
@@ -279,7 +279,7 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
         <CardTitle className="flex items-center justify-between">
           <span>销售业绩地图</span>
           <span className="text-sm font-normal text-muted-foreground">
-            {year}年 Q{quarter}
+            {year}年 {quarter ? `Q${quarter}` : '全年'}
           </span>
         </CardTitle>
       </CardHeader>
@@ -302,7 +302,7 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
                 <div className="absolute top-4 right-4 bg-white/95 backdrop-blur-sm rounded-lg shadow-xl p-4 z-10 border border-slate-200 max-w-xs">
                   <h4 className="font-bold text-lg mb-2 text-slate-800">{hoverInfo.region}</h4>
                   <div className="text-xs text-slate-500 mb-2">
-                    {year}年 Q{quarter}
+                    {year}年 {quarter ? `Q${quarter}` : '全年'}
                   </div>
                   <div className="space-y-1.5 text-sm">
                     <div className="flex justify-between">

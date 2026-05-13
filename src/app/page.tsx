@@ -32,7 +32,7 @@ interface SalesDataItem {
 
 export default function DashboardPage() {
   const [year, setYear] = useState(getCurrentQuarter().year);
-  const [quarter, setQuarter] = useState(getCurrentQuarter().quarter);
+  const [quarter, setQuarter] = useState<number | null>(null); // null 表示全部季度
   const [loading, setLoading] = useState(true);
   const [salesData, setSalesData] = useState<SalesDataItem[]>([]);
   const [initialized, setInitialized] = useState(false);
@@ -77,7 +77,12 @@ export default function DashboardPage() {
     const fetchData = async () => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/sales/data?year=${year}&quarter=${quarter}`);
+        // 构建查询参数
+        let url = `/api/sales/data?year=${year}`;
+        if (quarter !== null) {
+          url += `&quarter=${quarter}`;
+        }
+        const res = await fetch(url);
         const data = await res.json();
         setSalesData(data.data || []);
       } catch (error) {
@@ -146,7 +151,7 @@ export default function DashboardPage() {
 
   // 年份选项 - 使用动态获取的年份
   const yearOptions = availableYears;
-  const quarterOptions = [1, 2, 3, 4];
+  const quarterOptions: (number | null)[] = [null, 1, 2, 3, 4]; // null 表示全部
 
   return (
     <div className="container mx-auto px-4 py-6 space-y-6">
@@ -170,13 +175,18 @@ export default function DashboardPage() {
               
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">季度:</span>
-                <Select value={String(quarter)} onValueChange={(v) => setQuarter(Number(v) as 1 | 2 | 3 | 4)}>
+                <Select 
+                  value={quarter === null ? 'all' : String(quarter)} 
+                  onValueChange={(v) => setQuarter(v === 'all' ? null : Number(v) as 1 | 2 | 3 | 4)}
+                >
                   <SelectTrigger className="w-24">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {quarterOptions.map(q => (
-                      <SelectItem key={q} value={String(q)}>Q{q}</SelectItem>
+                      <SelectItem key={q === null ? 'all' : q} value={q === null ? 'all' : String(q)}>
+                        {q === null ? '全部' : `Q${q}`}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -248,13 +258,25 @@ export default function DashboardPage() {
         <Card>
           <CardHeader>
             <CardTitle>南北中国区对比</CardTitle>
+            <CardDescription>
+              {quarter ? `${year}年 Q${quarter}` : `${year}年 全年`}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {['北中国区', '南中国区'].map(zone => {
-                const zoneData = salesData.filter(d => 
-                  d.dimension_name === zone && d.dimension_type === 'china_zone'
-                );
+                // 按 china_zone 字段聚合数据
+                const zoneData = salesData.filter(d => d.china_zone === zone);
+                
+                // 按指标聚合
+                const metricSummary: Record<string, { target: number; actual: number }> = {};
+                zoneData.forEach(d => {
+                  if (!metricSummary[d.metric_type]) {
+                    metricSummary[d.metric_type] = { target: 0, actual: 0 };
+                  }
+                  metricSummary[d.metric_type].target += Number(d.target_value) || 0;
+                  metricSummary[d.metric_type].actual += Number(d.actual_value) || 0;
+                });
                 
                 return (
                   <Card key={zone} className="border-2">
@@ -282,10 +304,8 @@ export default function DashboardPage() {
                         </TableHeader>
                         <TableBody>
                           {(['hospital_implant', 'new_hospital', 'channel_sales'] as MetricType[]).map(metric => {
-                            const data = zoneData.find(d => d.metric_type === metric);
-                            const target = data?.target_value || 0;
-                            const actual = data?.actual_value || 0;
-                            const rate = target > 0 ? actual / target : 0;
+                            const summary = metricSummary[metric] || { target: 0, actual: 0 };
+                            const rate = summary.target > 0 ? summary.actual / summary.target : 0;
                             const rating = getAchievementRating(rate);
                             
                             return (
@@ -293,8 +313,8 @@ export default function DashboardPage() {
                                 <TableCell className="font-medium">
                                   {MetricTypeLabels[metric].replace('-PFO', '')}
                                 </TableCell>
-                                <TableCell className="text-right">{formatNumber(target)}</TableCell>
-                                <TableCell className="text-right">{formatNumber(actual)}</TableCell>
+                                <TableCell className="text-right">{formatNumber(summary.target)}</TableCell>
+                                <TableCell className="text-right">{formatNumber(summary.actual)}</TableCell>
                                 <TableCell className={`text-right font-bold ${rating.color}`}>
                                   {formatRate(rate)}
                                 </TableCell>
