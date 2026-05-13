@@ -26,6 +26,8 @@ interface SalesDataItem {
   dimension_name: string;
   target_value: number;
   actual_value: number;
+  region?: string;
+  china_zone?: string;
 }
 
 export default function DashboardPage() {
@@ -34,6 +36,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [salesData, setSalesData] = useState<SalesDataItem[]>([]);
   const [initialized, setInitialized] = useState(false);
+  const [availableYears, setAvailableYears] = useState<number[]>([2026, 2025, 2024]);
 
   // 初始化数据
   useEffect(() => {
@@ -47,6 +50,26 @@ export default function DashboardPage() {
       }
     };
     init();
+  }, []);
+
+  // 获取可用年份
+  useEffect(() => {
+    const fetchMeta = async () => {
+      try {
+        const res = await fetch('/api/sales/meta');
+        const data = await res.json();
+        if (data.years && data.years.length > 0) {
+          setAvailableYears(data.years);
+          // 如果当前年份不在可用年份中，自动选择第一个可用年份
+          if (!data.years.includes(year)) {
+            setYear(data.years[0]);
+          }
+        }
+      } catch (error) {
+        console.error('获取元数据失败:', error);
+      }
+    };
+    fetchMeta();
   }, []);
 
   // 获取销售数据
@@ -66,28 +89,36 @@ export default function DashboardPage() {
     fetchData();
   }, [year, quarter]);
 
-  // 准备地图数据
+  // 准备地图数据 - 按大区聚合后映射到省份
   const prepareMapData = (metricType: MetricType) => {
     const provinces = Object.keys(PROVINCE_TO_CHINA_ZONE);
+    
+    // 先按大区聚合数据
+    const regionData: Record<string, { target: number; actual: number }> = {};
+    salesData.forEach(d => {
+      if (d.metric_type === metricType && d.region) {
+        if (!regionData[d.region]) {
+          regionData[d.region] = { target: 0, actual: 0 };
+        }
+        regionData[d.region].target += Number(d.target_value) || 0;
+        regionData[d.region].actual += Number(d.actual_value) || 0;
+      }
+    });
+    
     return provinces.map(province => {
       const regionName = PROVINCE_TO_REGION[province];
       const chinaZone = PROVINCE_TO_CHINA_ZONE[province];
       
-      // 查找该省份数据
-      const provinceData = salesData.find(d => 
-        d.metric_type === metricType && 
-        d.dimension_type === 'province' && 
-        d.dimension_name === province
-      );
+      // 使用大区聚合数据
+      const regionSummary = regionData[regionName] || { target: 0, actual: 0 };
+      const rate = regionSummary.target > 0 ? regionSummary.actual / regionSummary.target : 0;
 
       return {
         name: province,
-        value: provinceData?.actual_value || 0,
-        target: provinceData?.target_value || 0,
-        actual: provinceData?.actual_value || 0,
-        rate: provinceData && provinceData.target_value > 0 
-          ? provinceData.actual_value / provinceData.target_value 
-          : 0,
+        value: regionSummary.actual,
+        target: regionSummary.target,
+        actual: regionSummary.actual,
+        rate: rate,
         region: regionName,
         chinaZone: chinaZone,
       };
@@ -100,10 +131,10 @@ export default function DashboardPage() {
     channel_sales: prepareMapData('channel_sales'),
   };
 
-  // 计算中国区汇总
+  // 计算汇总 - 从所有数据聚合
   const calculateSummary = (dimensionType: DimensionType, metricType: MetricType) => {
     const filteredData = salesData.filter(d => 
-      d.dimension_type === dimensionType && d.metric_type === metricType
+      d.metric_type === metricType
     );
     
     const totalTarget = filteredData.reduce((sum, d) => sum + Number(d.target_value), 0);
@@ -113,8 +144,8 @@ export default function DashboardPage() {
     return { target: totalTarget, actual: totalActual, rate };
   };
 
-  // 年份选项
-  const yearOptions = [2024, 2023, 2022, 2021];
+  // 年份选项 - 使用动态获取的年份
+  const yearOptions = availableYears;
   const quarterOptions = [1, 2, 3, 4];
 
   return (
