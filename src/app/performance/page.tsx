@@ -426,7 +426,6 @@ export default function PerformancePage() {
                         <RechartsTooltip 
                           formatter={(value: number, name: string) => name === '原始达成率' ? `${value.toFixed(1)}%` : `${value.toFixed(1)}%`}
                         />
-                        <Legend formatter={() => '达成率'} />
                         <ReferenceLine x={100} stroke="#ef4444" strokeDasharray="5 5" strokeWidth={2} label={{ value: '100%', position: 'top', fill: '#ef4444', fontSize: 11 }} />
                         <Bar 
                           dataKey="达成率" 
