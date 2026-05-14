@@ -404,7 +404,7 @@ export default function PerformancePage() {
                             达成率: Math.min(rate, 150),
                             原始达成率: rate,
                           };
-                        })}
+                        }).sort((a, b) => b.原始达成率 - a.原始达成率)}
                         margin={{ top: 20, right: 50, left: 80, bottom: 20 }}
                         barCategoryGap="30%"
                       >
