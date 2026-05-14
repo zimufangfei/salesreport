@@ -176,12 +176,18 @@ export default function PerformancePage() {
     return result;
   }, [salesData]);
 
-  // 个人数据
+  // 个人数据（排除南北中国区负责人、大区经理、名字空缺）
   const personData = useMemo(() => {
     const result: Record<string, Record<MetricType, { target: number; actual: number }>> = {};
     
-    salesData.filter(d => d.dimension_type === 'person').forEach(item => {
+    salesData.filter(d => 
+      d.dimension_type === 'person' &&
+      d.person_name && d.person_name.trim() !== '' && // 排除名字空缺
+      d.position_type !== '高级大区经理' && // 排除南北中国区负责人
+      d.position_type !== '大区经理' // 排除大区经理
+    ).forEach(item => {
       const name = item.person_name || item.dimension_name;
+      if (!name || name.trim() === '') return; // 再次确保名字不为空
       if (!result[name]) {
         result[name] = {
           channel_sales: { target: 0, actual: 0 },
