@@ -206,17 +206,15 @@ export default function DatabasePage() {
 
   // 可排序表头
   const SortableHeader = ({ column, label }: { column: string; label: string }) => (
-    <th 
-      className="px-2 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider cursor-pointer hover:bg-slate-100"
+    <div 
+      className="flex items-center gap-1 cursor-pointer hover:text-blue-600"
       onClick={() => handleSort(column)}
     >
-      <div className="flex items-center gap-1">
-        {label}
-        {sortBy === column && (
-          <span className="text-blue-600">{sortOrder === 'asc' ? '↑' : '↓'}</span>
-        )}
-      </div>
-    </th>
+      {label}
+      {sortBy === column && (
+        <span className="text-blue-600">{sortOrder === 'asc' ? '↑' : '↓'}</span>
+      )}
+    </div>
   );
 
   return (
@@ -289,9 +287,15 @@ export default function DatabasePage() {
                     <SortableHeader column="dimension_type" label="维度类型" />
                     <FilterSelect column="dimension_type" options={filterOptions.dimension_types} value={filters.dimension_type} />
                   </th>
-                  <SortableHeader column="dimension_name" label="维度名称" />
-                  <SortableHeader column="target_value" label="季度目标" />
-                  <SortableHeader column="actual_value" label="季度业绩" />
+                  <th className="px-2 py-1">
+                    <SortableHeader column="dimension_name" label="维度名称" />
+                  </th>
+                  <th className="px-2 py-1">
+                    <SortableHeader column="target_value" label="季度目标" />
+                  </th>
+                  <th className="px-2 py-1">
+                    <SortableHeader column="actual_value" label="季度业绩" />
+                  </th>
                   <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">达成率</th>
                 </tr>
               </thead>

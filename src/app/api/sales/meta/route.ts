@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseClient } from '@/storage/database/supabase-client';
 
+export const dynamic = 'force-dynamic';
+
 const client = getSupabaseClient();
 
 // 获取元数据（年份、指标类型等）
