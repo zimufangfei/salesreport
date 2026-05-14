@@ -203,7 +203,7 @@ export default function PerformancePage() {
       target: metrics[metricType].target,
       actual: metrics[metricType].actual,
       rate: metrics[metricType].target > 0 ? metrics[metricType].actual / metrics[metricType].target : 0,
-    }));
+    })).sort((a, b) => b.rate - a.rate); // 按达成率从高到低排序
   };
 
   // 准备中国区图表数据
