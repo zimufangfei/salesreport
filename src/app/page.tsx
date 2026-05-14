@@ -219,42 +219,6 @@ export default function DashboardPage() {
         {/* 中国地图展示 */}
         <ChinaMaps data={mapData} year={year} quarter={quarter} />
 
-        {/* 快速概览 */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {(['hospital_implant', 'channel_sales', 'new_hospital'] as MetricType[]).map(metric => {
-            const summary = calculateSummary('china_zone', metric);
-            const rating = getAchievementRating(summary.rate);
-            
-            return (
-              <Card key={metric}>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm">{MetricTypeLabels[metric]}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">目标:</span>
-                      <span className="font-medium">{formatNumber(summary.target)}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">业绩:</span>
-                      <span className="font-medium text-blue-600">{formatNumber(summary.actual)}</span>
-                    </div>
-                    <div className="flex justify-between text-sm items-center">
-                      <span className="text-muted-foreground">达成率:</span>
-                      <div className="flex items-center gap-2">
-                        <span className={`font-bold ${rating.color}`}>{formatRate(summary.rate)}</span>
-                        <Badge variant="outline" className={rating.color}>{rating.label}</Badge>
-                      </div>
-                    </div>
-                    <Progress value={Math.min(summary.rate * 100, 100)} className="h-2" />
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-
         {/* 中国区汇总 */}
         {(() => {
           // 计算中国区汇总：南北中国区之和
