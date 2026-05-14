@@ -154,8 +154,14 @@ export default function PerformancePage() {
   const regionData = useMemo(() => {
     const result: Record<string, Record<MetricType, { target: number; actual: number }>> = {};
     
+    // 过滤掉南中国区和北中国区（它们在南北中国区选项卡中展示）
+    const excludedRegions = ['南中国区', '北中国区'];
+    
     salesData.forEach(item => {
       const region = item.region || item.dimension_name;
+      // 跳过南中国区和北中国区
+      if (excludedRegions.includes(region)) return;
+      
       if (!result[region]) {
         result[region] = {
           channel_sales: { target: 0, actual: 0 },
