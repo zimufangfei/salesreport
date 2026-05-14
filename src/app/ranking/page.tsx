@@ -21,6 +21,8 @@ interface SalesDataItem {
   metric_type: MetricType;
   dimension_type: DimensionType;
   dimension_name: string;
+  position_type?: string;
+  person_name?: string;
   target_value: number;
   actual_value: number;
 }
@@ -100,6 +102,37 @@ export default function RankingPage() {
     }));
   };
 
+  // 计算南北中国区排名（使用 position_type 过滤）
+  const calculateChinaZoneRanking = (
+    metricType: MetricType,
+    sortBy: 'achievement' | 'actual'
+  ) => {
+    // 过滤南北中国区负责人（高级大区经理）
+    const data = salesData.filter(d => 
+      d.metric_type === metricType && 
+      d.position_type === '高级大区经理'
+    );
+
+    const ranked = data.map(d => ({
+      name: d.person_name || d.dimension_name,
+      target: Number(d.target_value),
+      actual: Number(d.actual_value),
+      rate: Number(d.target_value) > 0 ? Number(d.actual_value) / Number(d.target_value) : 0,
+    }));
+
+    ranked.sort((a, b) => {
+      if (sortBy === 'achievement') {
+        return b.rate - a.rate;
+      }
+      return b.actual - a.actual;
+    });
+
+    return ranked.map((item, index) => ({
+      ...item,
+      rank: index + 1,
+    }));
+  };
+
   // 获取排名图标
   const getRankIcon = (rank: number) => {
     if (rank === 1) return <Trophy className="h-5 w-5 text-yellow-500" />;
@@ -154,11 +187,10 @@ export default function RankingPage() {
 
         {/* 指标选项卡 */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="hospital_implant">医院植入量</TabsTrigger>
             <TabsTrigger value="new_hospital">新医院开发</TabsTrigger>
             <TabsTrigger value="channel_sales">渠道销售</TabsTrigger>
-            <TabsTrigger value="achievement">达成率一览</TabsTrigger>
           </TabsList>
 
           {/* 医院植入量 */}
@@ -167,7 +199,7 @@ export default function RankingPage() {
               <RankingSection
                 title="南北中国区排名"
                 description="按达成率排名"
-                data={calculateRanking('hospital_implant', 'china_zone', 'achievement')}
+                data={calculateChinaZoneRanking('hospital_implant', 'achievement')}
                 getRankIcon={getRankIcon}
               />
               <RankingSection
@@ -192,7 +224,7 @@ export default function RankingPage() {
               <RankingSection
                 title="南北中国区排名"
                 description="按达成率排名"
-                data={calculateRanking('new_hospital', 'china_zone', 'achievement')}
+                data={calculateChinaZoneRanking('new_hospital', 'achievement')}
                 getRankIcon={getRankIcon}
               />
               <RankingSection
@@ -217,7 +249,7 @@ export default function RankingPage() {
               <RankingSection
                 title="南北中国区排名"
                 description="按达成率排名"
-                data={calculateRanking('channel_sales', 'china_zone', 'achievement')}
+                data={calculateChinaZoneRanking('channel_sales', 'achievement')}
                 getRankIcon={getRankIcon}
               />
               <RankingSection
@@ -234,27 +266,6 @@ export default function RankingPage() {
               getRankIcon={getRankIcon}
               showAll
             />
-          </TabsContent>
-
-          {/* 达成率一览 */}
-          <TabsContent value="achievement" className="space-y-6">
-            {(['china_zone', 'region', 'province'] as DimensionType[]).map(dimType => (
-              <Card key={dimType}>
-                <CardHeader>
-                  <CardTitle>
-                    {dimType === 'china_zone' ? '南北中国区' : 
-                     dimType === 'region' ? '大区' : '省区'}达成率排名
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <RankingChart
-                    data={calculateRanking('hospital_implant', dimType, 'achievement')}
-                    title="医院植入量达成率"
-                    sortBy="achievement"
-                  />
-                </CardContent>
-              </Card>
-            ))}
           </TabsContent>
         </Tabs>
     </div>
