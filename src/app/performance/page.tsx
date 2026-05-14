@@ -15,6 +15,17 @@ import {
   formatNumber, formatRate, getAchievementRating, getPreviousQuarter
 } from '@/types/sales';
 import { Loader2 } from 'lucide-react';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RechartsTooltip,
+  Legend,
+  ResponsiveContainer,
+  Cell,
+} from 'recharts';
 
 interface SalesDataItem {
   id: number;
@@ -316,6 +327,122 @@ export default function PerformancePage() {
                           </div>
                         </CardContent>
                       </Card>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+            
+            {/* 中国区图表展示 */}
+            <Card>
+              <CardHeader>
+                <CardTitle>中国区业绩分析</CardTitle>
+                <CardDescription>目标与业绩对比、达成率可视化</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* 目标与业绩对比柱状图 */}
+                  <div className="space-y-3">
+                    <h4 className="font-medium text-center">目标与业绩对比</h4>
+                    <div className="h-[280px]" style={{ width: '100%' }}>
+                      <ResponsiveContainer>
+                        <BarChart
+                          data={metrics.map(metric => ({
+                            name: MetricTypeLabels[metric].replace('-PFO', ''),
+                            目标: chinaZoneAggregated[metric].target,
+                            业绩: chinaZoneAggregated[metric].actual,
+                          }))}
+                          margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" />
+                          <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                          <YAxis tick={{ fontSize: 12 }} />
+                          <RechartsTooltip 
+                            formatter={(value: number) => formatNumber(value)}
+                          />
+                          <Legend />
+                          <Bar dataKey="目标" fill="#94a3b8" name="目标" />
+                          <Bar dataKey="业绩" fill="#3b82f6" name="业绩" />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                  
+                  {/* 达成率环形图 */}
+                  <div className="space-y-3">
+                    <h4 className="font-medium text-center">达成率对比</h4>
+                    <div className="h-[280px]" style={{ width: '100%' }}>
+                      <ResponsiveContainer>
+                        <BarChart
+                          data={metrics.map(metric => {
+                            const data = chinaZoneAggregated[metric];
+                            const rate = data.target > 0 ? (data.actual / data.target) * 100 : 0;
+                            return {
+                              name: MetricTypeLabels[metric].replace('-PFO', ''),
+                              达成率: Math.min(rate, 150), // 限制最大值
+                              是否达标: rate >= 100 ? '达标' : '未达标',
+                            };
+                          })}
+                          margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" />
+                          <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                          <YAxis tick={{ fontSize: 12 }} unit="%" domain={[0, 150]} />
+                          <RechartsTooltip 
+                            formatter={(value: number) => `${value.toFixed(1)}%`}
+                          />
+                          <Legend />
+                          <Bar 
+                            dataKey="达成率" 
+                            name="达成率"
+                            fill="#22c55e"
+                          >
+                            {metrics.map((metric, index) => {
+                              const data = chinaZoneAggregated[metric];
+                              const rate = data.target > 0 ? data.actual / data.target : 0;
+                              return (
+                                <Cell 
+                                  key={`cell-${index}`} 
+                                  fill={rate >= 1 ? '#22c55e' : rate >= 0.8 ? '#eab308' : '#ef4444'} 
+                                />
+                              );
+                            })}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                </div>
+                
+                {/* 达成率进度条展示 */}
+                <div className="mt-6 space-y-4">
+                  <h4 className="font-medium">达成率详情</h4>
+                  {metrics.map(metric => {
+                    const data = chinaZoneAggregated[metric];
+                    const rate = data.target > 0 ? data.actual / data.target : 0;
+                    const ratePercent = Math.min(rate * 100, 100);
+                    return (
+                      <div key={metric} className="space-y-1">
+                        <div className="flex justify-between text-sm">
+                          <span>{MetricTypeLabels[metric]}</span>
+                          <span className={rate >= 1 ? 'text-green-600 font-medium' : rate >= 0.8 ? 'text-yellow-600' : 'text-red-600'}>
+                            {formatRate(rate)}
+                          </span>
+                        </div>
+                        <div className="relative h-4 bg-gray-100 rounded-full overflow-hidden">
+                          <div 
+                            className={`h-full rounded-full transition-all duration-500 ${
+                              rate >= 1 ? 'bg-green-500' : rate >= 0.8 ? 'bg-yellow-500' : 'bg-red-500'
+                            }`}
+                            style={{ width: `${ratePercent}%` }}
+                          />
+                          {rate >= 1 && (
+                            <div className="absolute inset-0 flex items-center justify-end pr-2">
+                              <span className="text-xs text-white font-medium">✓ 达标</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
