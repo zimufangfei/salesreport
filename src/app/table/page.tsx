@@ -140,7 +140,7 @@ export default function DataTablePage() {
         <CardContent className="py-4">
             <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-medium">年份:</span>
+                <span className="text-sm font-medium">绩效年度:</span>
                 <Select 
                   value={year ? String(year) : 'all'} 
                   onValueChange={(v) => setYear(v === 'all' ? null : Number(v))}
@@ -250,13 +250,13 @@ export default function DataTablePage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>年份</TableHead>
+                  <TableHead>绩效年度</TableHead>
                   <TableHead>季度</TableHead>
-                  <TableHead>指标类型</TableHead>
+                  <TableHead>KPI名称</TableHead>
                   <TableHead>维度类型</TableHead>
                   <TableHead>维度名称</TableHead>
-                  <TableHead className="text-right">目标</TableHead>
-                  <TableHead className="text-right">业绩</TableHead>
+                  <TableHead className="text-right">季度目标</TableHead>
+                  <TableHead className="text-right">季度业绩</TableHead>
                   <TableHead className="text-right">达成率</TableHead>
                   <TableHead>状态</TableHead>
                 </TableRow>

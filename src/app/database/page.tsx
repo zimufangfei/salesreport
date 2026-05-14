@@ -257,7 +257,7 @@ export default function DatabasePage() {
                 <tr>
                   <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">#</th>
                   <th className="px-2 py-1">
-                    <SortableHeader column="year" label="年份" />
+                    <SortableHeader column="year" label="绩效年度" />
                     <FilterSelect column="year" options={filterOptions.years} value={filters.year} />
                   </th>
                   <th className="px-2 py-1">
@@ -265,7 +265,7 @@ export default function DatabasePage() {
                     <FilterSelect column="quarter" options={filterOptions.quarters} value={filters.quarter} />
                   </th>
                   <th className="px-2 py-1">
-                    <SortableHeader column="metric_name" label="指标名称" />
+                    <SortableHeader column="metric_name" label="KPI名称" />
                     <FilterSelect column="metric_name" options={filterOptions.metric_names} value={filters.metric_name} />
                   </th>
                   <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">单位</th>
@@ -274,7 +274,7 @@ export default function DatabasePage() {
                     <FilterSelect column="china_zone" options={filterOptions.china_zones} value={filters.china_zone} />
                   </th>
                   <th className="px-2 py-1">
-                    <SortableHeader column="region" label="大区" />
+                    <SortableHeader column="region" label="区域" />
                     <FilterSelect column="region" options={filterOptions.regions} value={filters.region} />
                   </th>
                   <th className="px-2 py-1">
@@ -290,8 +290,8 @@ export default function DatabasePage() {
                     <FilterSelect column="dimension_type" options={filterOptions.dimension_types} value={filters.dimension_type} />
                   </th>
                   <SortableHeader column="dimension_name" label="维度名称" />
-                  <SortableHeader column="target_value" label="目标值" />
-                  <SortableHeader column="actual_value" label="实际值" />
+                  <SortableHeader column="target_value" label="季度目标" />
+                  <SortableHeader column="actual_value" label="季度业绩" />
                   <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">达成率</th>
                 </tr>
               </thead>

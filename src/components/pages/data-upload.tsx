@@ -566,7 +566,7 @@ export default function DataUploadPage() {
                               <div><span className="text-gray-500">业绩:</span> <span className="font-mono">{detail.oldValue.actual_value ?? '-'}</span></div>
                               <div><span className="text-gray-500">单位:</span> <span className="font-mono">{detail.oldValue.unit}</span></div>
                               <div><span className="text-gray-500">南北中国区:</span> <span className="font-mono">{detail.oldValue.china_zone}</span></div>
-                              <div><span className="text-gray-500">大区:</span> <span className="font-mono">{detail.oldValue.region}</span></div>
+                              <div><span className="text-gray-500">区域:</span> <span className="font-mono">{detail.oldValue.region}</span></div>
                             </div>
                           </div>
                           <div className="bg-green-50 rounded p-2 border border-green-200">
@@ -576,7 +576,7 @@ export default function DataUploadPage() {
                               <div><span className="text-gray-500">业绩:</span> <span className="font-mono">{detail.newValue.actual_value ?? '-'}</span></div>
                               <div><span className="text-gray-500">单位:</span> <span className="font-mono">{detail.newValue.unit}</span></div>
                               <div><span className="text-gray-500">南北中国区:</span> <span className="font-mono">{detail.newValue.china_zone}</span></div>
-                              <div><span className="text-gray-500">大区:</span> <span className="font-mono">{detail.newValue.region}</span></div>
+                              <div><span className="text-gray-500">区域:</span> <span className="font-mono">{detail.newValue.region}</span></div>
                             </div>
                           </div>
                         </div>
@@ -608,16 +608,16 @@ export default function DataUploadPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>年份</TableHead>
+                    <TableHead>绩效年度</TableHead>
                     <TableHead>季度</TableHead>
-                    <TableHead>指标</TableHead>
+                    <TableHead>KPI名称</TableHead>
                     <TableHead>南北中国区</TableHead>
-                    <TableHead>大区</TableHead>
+                    <TableHead>区域</TableHead>
                     <TableHead>职位</TableHead>
                     <TableHead>姓名</TableHead>
                     <TableHead>维度</TableHead>
-                    <TableHead className="text-right">目标</TableHead>
-                    <TableHead className="text-right">业绩</TableHead>
+                    <TableHead className="text-right">季度目标</TableHead>
+                    <TableHead className="text-right">季度业绩</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
