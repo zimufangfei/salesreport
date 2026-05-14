@@ -87,7 +87,7 @@ export default function PerformancePage() {
     fetchData();
   }, [year, quarter]);
 
-  // 聚合计算中国区数据（所有数据汇总）
+  // 聚合计算中国区数据（南北中国区负责人业绩之和）
   const chinaZoneAggregated = useMemo(() => {
     const result: Record<MetricType, { target: number; actual: number }> = {
       channel_sales: { target: 0, actual: 0 },
@@ -95,10 +95,13 @@ export default function PerformancePage() {
       hospital_implant: { target: 0, actual: 0 },
     };
     
-    salesData.forEach(item => {
-      result[item.metric_type].target += Number(item.target_value) || 0;
-      result[item.metric_type].actual += Number(item.actual_value) || 0;
-    });
+    // 只取南北中国区负责人的数据（position_type = '高级大区经理'）
+    salesData
+      .filter(item => item.position_type === '高级大区经理')
+      .forEach(item => {
+        result[item.metric_type].target += Number(item.target_value) || 0;
+        result[item.metric_type].actual += Number(item.actual_value) || 0;
+      });
     
     return result;
   }, [salesData]);
