@@ -524,6 +524,8 @@ export default function PerformancePage() {
           <TabsContent value="person" className="space-y-4">
             {metrics.map(metric => {
               const chartData = prepareChartData(personData, metric);
+              const top10Data = chartData.slice(0, 10);
+              const restData = chartData.slice(10);
               return (
                 <Card key={metric}>
                   <CardHeader>
@@ -532,9 +534,15 @@ export default function PerformancePage() {
                   </CardHeader>
                   <CardContent>
                     {chartData.length > 0 ? (
-                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <TargetActualChart data={chartData.slice(0, 10)} title="目标与业绩对比（前10）" />
-                        <AchievementRateChart data={chartData.slice(0, 10)} title="达成率对比（前10）" />
+                      <div className="space-y-4">
+                        {/* 目标与业绩对比 - 前10 */}
+                        <TargetActualChart data={top10Data} title="目标与业绩对比（前10）" />
+                        {/* 目标与业绩对比 - 其他人 */}
+                        {restData.length > 0 && (
+                          <TargetActualChart data={restData} title={`目标与业绩对比（其他 ${restData.length} 人）`} />
+                        )}
+                        {/* 达成率对比 - 所有人 */}
+                        <AchievementRateChart data={chartData} title="达成率对比" />
                       </div>
                     ) : (
                       <p className="text-muted-foreground text-center py-8">暂无数据</p>

@@ -66,12 +66,12 @@ export function AchievementRateChart({ data, title }: { data: ChartData[]; title
         <CardTitle>{title + '（%）'}</CardTitle>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={Math.max(200, chartData.length * 50 + 50)}>
+        <ResponsiveContainer width="100%" height={Math.max(200, chartData.length * 35 + 40)}>
           <BarChart 
             data={chartData} 
             layout="vertical"
-            margin={{ top: 10, right: 50, left: 80, bottom: 5 }}
-            barCategoryGap="20%"
+            margin={{ top: 5, right: 50, left: 80, bottom: 5 }}
+            barCategoryGap="10%"
           >
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
             <XAxis type="number" domain={[0, 150]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
