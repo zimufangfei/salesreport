@@ -182,12 +182,12 @@ export default function PerformancePage() {
     
     salesData.filter(d => 
       d.dimension_type === 'person' &&
-      d.person_name && d.person_name.trim() !== '' && // 排除名字空缺
+      d.person_name && d.person_name.trim() !== '' && d.person_name !== '空缺' && // 排除名字空缺
       d.position_type !== '高级大区经理' && // 排除南北中国区负责人
       d.position_type !== '大区经理' // 排除大区经理
     ).forEach(item => {
       const name = item.person_name || item.dimension_name;
-      if (!name || name.trim() === '') return; // 再次确保名字不为空
+      if (!name || name.trim() === '' || name === '空缺') return; // 再次确保名字不为空且不是"空缺"
       if (!result[name]) {
         result[name] = {
           channel_sales: { target: 0, actual: 0 },
@@ -205,7 +205,7 @@ export default function PerformancePage() {
   // 准备图表数据
   const prepareChartData = (dataMap: Record<string, Record<MetricType, { target: number; actual: number }>>, metricType: MetricType) => {
     return Object.entries(dataMap)
-      .filter(([name]) => name && name.trim() !== '') // 过滤空名字
+      .filter(([name]) => name && name.trim() !== '' && name !== '空缺') // 过滤空名字和"空缺"
       .map(([name, metrics]) => ({
         name,
         target: metrics[metricType].target,
