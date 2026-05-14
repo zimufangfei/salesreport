@@ -33,7 +33,7 @@ interface SalesDataItem {
 
 export default function DashboardPage() {
   const [year, setYear] = useState(getCurrentQuarter().year);
-  const [quarter, setQuarter] = useState<number | null>(null); // null 表示全部季度
+  const [quarter, setQuarter] = useState<number | null>(getCurrentQuarter().quarter); // 默认当前季度
   const [loading, setLoading] = useState(true);
   const [salesData, setSalesData] = useState<SalesDataItem[]>([]);
   const [initialized, setInitialized] = useState(false);

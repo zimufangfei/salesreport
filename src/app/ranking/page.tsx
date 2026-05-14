@@ -31,6 +31,27 @@ export default function RankingPage() {
   const [loading, setLoading] = useState(true);
   const [salesData, setSalesData] = useState<SalesDataItem[]>([]);
   const [activeTab, setActiveTab] = useState<string>('hospital_implant');
+  const [yearOptions, setYearOptions] = useState<number[]>([]);
+
+  // 获取年份列表
+  useEffect(() => {
+    const fetchMeta = async () => {
+      try {
+        const res = await fetch('/api/sales/meta');
+        const data = await res.json();
+        if (data.years && data.years.length > 0) {
+          setYearOptions(data.years.sort((a: number, b: number) => b - a));
+          // 如果当前年份不在列表中，选择列表中的第一个年份
+          if (!data.years.includes(year)) {
+            setYear(data.years[0]);
+          }
+        }
+      } catch (error) {
+        console.error('获取年份列表失败:', error);
+      }
+    };
+    fetchMeta();
+  }, []);
 
   // 获取销售数据
   useEffect(() => {
@@ -78,8 +99,6 @@ export default function RankingPage() {
       rank: index + 1,
     }));
   };
-
-  const yearOptions = [2024, 2023, 2022, 2021];
 
   // 获取排名图标
   const getRankIcon = (rank: number) => {

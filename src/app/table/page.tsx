@@ -28,15 +28,33 @@ interface SalesDataItem {
 }
 
 export default function DataTablePage() {
-  const [year, setYear] = useState<number | null>(null);
-  const [quarter, setQuarter] = useState<number | null>(null);
+  const currentQuarter = getCurrentQuarter();
+  const [year, setYear] = useState<number | null>(currentQuarter.year);
+  const [quarter, setQuarter] = useState<number | null>(currentQuarter.quarter);
   const [metricType, setMetricType] = useState<MetricType | null>(null);
   const [dimensionType, setDimensionType] = useState<DimensionType | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [salesData, setSalesData] = useState<SalesDataItem[]>([]);
   const [page, setPage] = useState(0);
+  const [yearOptions, setYearOptions] = useState<number[]>([]);
   const pageSize = 20;
+
+  // 获取年份列表
+  useEffect(() => {
+    const fetchMeta = async () => {
+      try {
+        const res = await fetch('/api/sales/meta');
+        const data = await res.json();
+        if (data.years && data.years.length > 0) {
+          setYearOptions(data.years.sort((a: number, b: number) => b - a));
+        }
+      } catch (error) {
+        console.error('获取年份列表失败:', error);
+      }
+    };
+    fetchMeta();
+  }, []);
 
   // 获取销售数据
   useEffect(() => {
@@ -112,7 +130,6 @@ export default function DataTablePage() {
     URL.revokeObjectURL(url);
   };
 
-  const yearOptions = [2024, 2023, 2022, 2021];
   const metricOptions: MetricType[] = ['hospital_implant', 'new_hospital', 'channel_sales'];
   const dimensionOptions: DimensionType[] = ['china', 'china_zone', 'region', 'province', 'person'];
 
