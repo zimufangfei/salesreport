@@ -72,6 +72,9 @@ export default function RankingPage() {
     fetchData();
   }, [year, quarter]);
 
+  // 所有大区列表
+  const allRegions = ['华北一区', '华北二区', '西北区', '华东区', '华中区', '华南区', '西南区'];
+
   // 计算排名
   const calculateRanking = (
     metricType: MetricType, 
@@ -81,6 +84,47 @@ export default function RankingPage() {
     const data = salesData.filter(d => 
       d.metric_type === metricType && d.dimension_type === dimensionType
     );
+
+    // 对于大区排名，确保所有7个大区都出现
+    if (dimensionType === 'region') {
+      const regionMap = new Map<string, { target: number; actual: number }>();
+      
+      // 初始化所有大区
+      allRegions.forEach(region => {
+        regionMap.set(region, { target: 0, actual: 0 });
+      });
+      
+      // 填充有数据的大区
+      data.forEach(d => {
+        const region = d.dimension_name;
+        if (regionMap.has(region)) {
+          const existing = regionMap.get(region)!;
+          regionMap.set(region, {
+            target: existing.target + Number(d.target_value),
+            actual: existing.actual + Number(d.actual_value),
+          });
+        }
+      });
+      
+      const ranked = Array.from(regionMap.entries()).map(([name, values]) => ({
+        name,
+        target: values.target,
+        actual: values.actual,
+        rate: values.target > 0 ? values.actual / values.target : 0,
+      }));
+
+      ranked.sort((a, b) => {
+        if (sortBy === 'achievement') {
+          return b.rate - a.rate;
+        }
+        return b.actual - a.actual;
+      });
+
+      return ranked.map((item, index) => ({
+        ...item,
+        rank: index + 1,
+      }));
+    }
 
     const ranked = data.map(d => ({
       name: d.dimension_name,
