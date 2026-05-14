@@ -203,7 +203,7 @@ export default function RankingPage() {
                 getRankIcon={getRankIcon}
               />
               <RankingSection
-                title="大区经理排名"
+                title="大区排名"
                 description="按达成率排名"
                 data={calculateRanking('hospital_implant', 'region', 'achievement')}
                 getRankIcon={getRankIcon}
@@ -228,7 +228,7 @@ export default function RankingPage() {
                 getRankIcon={getRankIcon}
               />
               <RankingSection
-                title="大区经理排名"
+                title="大区排名"
                 description="按达成率排名"
                 data={calculateRanking('new_hospital', 'region', 'achievement')}
                 getRankIcon={getRankIcon}
@@ -253,7 +253,7 @@ export default function RankingPage() {
                 getRankIcon={getRankIcon}
               />
               <RankingSection
-                title="大区经理排名"
+                title="大区排名"
                 description="按达成率排名"
                 data={calculateRanking('channel_sales', 'region', 'achievement')}
                 getRankIcon={getRankIcon}
