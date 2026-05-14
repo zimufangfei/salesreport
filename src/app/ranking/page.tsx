@@ -10,7 +10,7 @@ import { RankingChart } from '@/components/charts/sales-charts';
 import { 
   MetricTypeLabels,
   type MetricType, type DimensionType,
-  formatNumber, formatRate, getAchievementRating, getCurrentQuarter
+  formatNumber, formatRate, getAchievementRating, getPreviousQuarter
 } from '@/types/sales';
 import { Loader2, Trophy, Medal } from 'lucide-react';
 
@@ -26,8 +26,8 @@ interface SalesDataItem {
 }
 
 export default function RankingPage() {
-  const [year, setYear] = useState(getCurrentQuarter().year);
-  const [quarter, setQuarter] = useState(getCurrentQuarter().quarter);
+  const [year, setYear] = useState(getPreviousQuarter().year);
+  const [quarter, setQuarter] = useState(getPreviousQuarter().quarter);
   const [loading, setLoading] = useState(true);
   const [salesData, setSalesData] = useState<SalesDataItem[]>([]);
   const [activeTab, setActiveTab] = useState<string>('hospital_implant');

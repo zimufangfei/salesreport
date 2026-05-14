@@ -156,6 +156,15 @@ export function getCurrentQuarter(): { year: number; quarter: Quarter } {
   return { year, quarter: 4 };
 }
 
+// 获取上一季度
+export function getPreviousQuarter(): { year: number; quarter: Quarter } {
+  const current = getCurrentQuarter();
+  if (current.quarter === 1) {
+    return { year: current.year - 1, quarter: 4 };
+  }
+  return { year: current.year, quarter: (current.quarter - 1) as Quarter };
+}
+
 // 格式化金额
 export function formatCurrency(value: number): string {
   if (value >= 10000) {

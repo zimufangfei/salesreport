@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { 
   MetricTypeLabels, DimensionTypeLabels,
   type MetricType, type DimensionType,
-  formatNumber, formatRate, getAchievementRating, getCurrentQuarter
+  formatNumber, formatRate, getAchievementRating, getPreviousQuarter
 } from '@/types/sales';
 import { Loader2, Search, Download, ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -28,9 +28,9 @@ interface SalesDataItem {
 }
 
 export default function DataTablePage() {
-  const currentQuarter = getCurrentQuarter();
-  const [year, setYear] = useState<number | null>(currentQuarter.year);
-  const [quarter, setQuarter] = useState<number | null>(currentQuarter.quarter);
+  const prevQuarter = getPreviousQuarter();
+  const [year, setYear] = useState<number | null>(prevQuarter.year);
+  const [quarter, setQuarter] = useState<number | null>(prevQuarter.quarter);
   const [metricType, setMetricType] = useState<MetricType | null>(null);
   const [dimensionType, setDimensionType] = useState<DimensionType | null>(null);
   const [searchTerm, setSearchTerm] = useState('');

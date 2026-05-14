@@ -12,7 +12,7 @@ import {
 import { 
   MetricTypeLabels, DimensionTypeLabels,
   type MetricType, type DimensionType,
-  formatNumber, formatRate, getAchievementRating, getCurrentQuarter
+  formatNumber, formatRate, getAchievementRating, getPreviousQuarter
 } from '@/types/sales';
 import { Loader2 } from 'lucide-react';
 
@@ -34,10 +34,10 @@ interface SalesDataItem {
 type TabType = 'china' | 'china_zone' | 'region' | 'person';
 
 export default function PerformancePage() {
-  const currentQuarter = getCurrentQuarter();
+  const prevQuarter = getPreviousQuarter();
   const [availableYears, setAvailableYears] = useState<number[]>([]);
-  const [year, setYear] = useState<number | null>(currentQuarter.year);
-  const [quarter, setQuarter] = useState<number | null>(currentQuarter.quarter); // 默认当前季度
+  const [year, setYear] = useState<number | null>(prevQuarter.year);
+  const [quarter, setQuarter] = useState<number | null>(prevQuarter.quarter); // 默认上一季度
   const [loading, setLoading] = useState(true);
   const [salesData, setSalesData] = useState<SalesDataItem[]>([]);
   const [activeTab, setActiveTab] = useState<TabType>('china');
@@ -54,7 +54,7 @@ export default function PerformancePage() {
         setAvailableYears(years);
         if (years.length > 0) {
           // 如果当前年份不在列表中，选择列表中的第一个
-          if (!years.includes(currentQuarter.year)) {
+          if (!years.includes(prevQuarter.year)) {
             setYear(years[0]);
           }
         }

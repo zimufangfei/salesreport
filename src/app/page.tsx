@@ -12,7 +12,7 @@ import { TargetActualChart, AchievementRateChart, KPICards, QuarterTrendChart } 
 import { 
   MetricTypeLabels, DimensionTypeLabels, 
   type MetricType, type DimensionType, 
-  formatNumber, formatRate, getAchievementRating, getCurrentQuarter 
+  formatNumber, formatRate, getAchievementRating, getCurrentQuarter, getPreviousQuarter 
 } from '@/types/sales';
 import { PROVINCE_TO_CHINA_ZONE, PROVINCE_TO_REGION, CHINA_ZONES, REGIONS } from '@/lib/constants/regions';
 import { RefreshCw, Loader2 } from 'lucide-react';
@@ -33,7 +33,7 @@ interface SalesDataItem {
 
 export default function DashboardPage() {
   const [year, setYear] = useState(getCurrentQuarter().year);
-  const [quarter, setQuarter] = useState<number | null>(getCurrentQuarter().quarter); // 默认当前季度
+  const [quarter, setQuarter] = useState<number | null>(getPreviousQuarter().quarter); // 默认上一季度
   const [loading, setLoading] = useState(true);
   const [salesData, setSalesData] = useState<SalesDataItem[]>([]);
   const [initialized, setInitialized] = useState(false);
