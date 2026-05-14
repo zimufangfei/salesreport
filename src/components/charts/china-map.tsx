@@ -104,6 +104,17 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
     }
 
 
+    // 大区数据标签位置（地图外部）
+    const regionLabelPositions: Record<string, [number, number]> = {
+      '华北一区': [117, 45],  // 东北方向
+      '华北二区': [117, 32],  // 东方向
+      '西北区': [85, 38],     // 西北方向
+      '华东区': [122, 28],    // 东南方向
+      '华中区': [117, 28],    // 南方向
+      '华南区': [115, 20],    // 南方向
+      '西南区': [95, 23],     // 西南方向
+    };
+
     // 配置项
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const option: any = {
@@ -200,27 +211,51 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
           };
         }),
       },
-      // 大区数据标签（使用散点图）
+      // 大区数据标签（地图外部，带引导线）
       series: [
+        // 引导线
+        {
+          type: 'lines' as const,
+          coordinateSystem: 'geo',
+          zlevel: 1,
+          effect: {
+            show: false,
+          },
+          lineStyle: {
+            color: '#ef4444',
+            width: 1.5,
+            opacity: 0.7,
+          },
+          data: Object.entries(regionSummary).map(([region]) => {
+            const center = regionCenters[region] || [100, 30];
+            const labelPos = regionLabelPositions[region] || [100, 30];
+            return {
+              coords: [center, labelPos],
+            };
+          }),
+        },
+        // 数据标签
         {
           type: 'scatter' as const,
           coordinateSystem: 'geo',
           data: Object.entries(regionSummary).map(([region, summary]) => {
-            const center = regionCenters[region] || [100, 30];
+            const pos = regionLabelPositions[region] || [100, 30];
             return {
               name: region,
-              value: [...center, summary.target, summary.actual, summary.rate],
+              value: [...pos, summary.target, summary.actual, summary.rate],
               label: {
                 show: true,
                 formatter: () => `${region}\n目标: ${formatNumber(summary.target)}\n业绩: ${formatNumber(summary.actual)}\n达成率: ${summary.rate.toFixed(1)}%`,
                 position: 'center',
-                color: '#ffffff',
-                fontSize: 10,
+                color: '#ef4444',
+                fontSize: 11,
                 fontWeight: 'bold',
-                lineHeight: 14,
-                backgroundColor: 'rgba(0,0,0,0.5)',
-                padding: [4, 8],
-                borderRadius: 4,
+                lineHeight: 15,
+                backgroundColor: 'rgba(255,255,255,0.95)',
+                padding: [6, 10],
+                borderRadius: 6,
+                borderColor: '#ef4444',
+                borderWidth: 1,
               },
               symbol: 'circle',
               symbolSize: 0,
