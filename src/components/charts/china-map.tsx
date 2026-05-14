@@ -41,6 +41,40 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
   const metrics: MetricType[] = ['hospital_implant', 'channel_sales', 'new_hospital'];
   const currentData = data[activeTab];
 
+  // 大区中心坐标（用于显示大区数据）
+  const regionCenters: Record<string, [number, number]> = {
+    '华北一区': [118, 42],
+    '华北二区': [114, 36],
+    '西北区': [106, 36],
+    '华东区': [120, 31],
+    '华中区': [113, 30],
+    '华南区': [113, 23],
+    '西南区': [104, 28],
+  };
+
+  // 计算大区汇总数据
+  const getRegionSummary = () => {
+    const regionSummary: Record<string, { target: number; actual: number; rate: number }> = {};
+    
+    currentData.forEach(d => {
+      if (!regionSummary[d.region]) {
+        regionSummary[d.region] = { target: 0, actual: 0, rate: 0 };
+      }
+      regionSummary[d.region].target += d.target || 0;
+      regionSummary[d.region].actual += d.actual || 0;
+    });
+
+    // 计算达成率
+    Object.keys(regionSummary).forEach(region => {
+      const r = regionSummary[region];
+      r.rate = r.target > 0 ? (r.actual / r.target * 100) : 0;
+    });
+
+    return regionSummary;
+  };
+
+  const regionSummary = getRegionSummary();
+
   // 加载中国地图 GeoJSON
   useEffect(() => {
     if (mapRegistered) {
@@ -71,7 +105,8 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
 
 
     // 配置项
-    const option: echarts.EChartsOption = {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const option: any = {
       backgroundColor: '#f8fafc',
       title: {
         text: `${MetricTypeLabels[activeTab]} - ${year}年${quarter ? `Q${quarter}` : '全年'}`,
@@ -124,14 +159,14 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
           show: true,
           fontSize: 10,
           fontWeight: 'bold',
-          color: '#1e293b',
+          color: '#ffffff',
         },
         emphasis: {
           label: {
             show: true,
             fontSize: 12,
             fontWeight: 'bold',
-            color: '#0f172a',
+            color: '#ffffff',
           },
           itemStyle: {
             shadowBlur: 10,
@@ -165,6 +200,34 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
           };
         }),
       },
+      // 大区数据标签（使用散点图）
+      series: [
+        {
+          type: 'scatter' as const,
+          coordinateSystem: 'geo',
+          data: Object.entries(regionSummary).map(([region, summary]) => {
+            const center = regionCenters[region] || [100, 30];
+            return {
+              name: region,
+              value: [...center, summary.target, summary.actual, summary.rate],
+              label: {
+                show: true,
+                formatter: () => `${region}\n目标: ${formatNumber(summary.target)}\n业绩: ${formatNumber(summary.actual)}\n达成率: ${summary.rate.toFixed(1)}%`,
+                position: 'center',
+                color: '#ffffff',
+                fontSize: 10,
+                fontWeight: 'bold',
+                lineHeight: 14,
+                backgroundColor: 'rgba(0,0,0,0.5)',
+                padding: [4, 8],
+                borderRadius: 4,
+              },
+              symbol: 'circle',
+              symbolSize: 0,
+            };
+          }),
+        },
+      ],
     };
 
     chartInstance.current.setOption(option);
