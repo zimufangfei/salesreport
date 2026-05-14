@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { LayoutDashboard, Upload, BarChart3, Trophy, Table2 } from 'lucide-react';
+import { LayoutDashboard, Upload, BarChart3, Trophy, Table2, Database } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -31,6 +31,7 @@ export function Navbar() {
     { href: '/ranking', label: '龙虎榜', icon: Trophy },
     { href: '/table', label: '数据表格', icon: Table2 },
     { href: '/upload', label: '数据上传', icon: Upload },
+    { href: '/database', label: '数据库', icon: Database },
   ];
 
   return (
