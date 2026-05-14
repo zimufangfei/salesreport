@@ -23,6 +23,7 @@ import {
   CartesianGrid,
   Tooltip as RechartsTooltip,
   Legend,
+  LabelList,
   ResponsiveContainer,
   Cell,
 } from 'recharts';
@@ -352,25 +353,30 @@ export default function PerformancePage() {
                             目标: chinaZoneAggregated[metric].target,
                             业绩: chinaZoneAggregated[metric].actual,
                           }))}
-                          margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+                          margin={{ top: 30, right: 30, left: 40, bottom: 5 }}
+                          barCategoryGap="30%"
                         >
                           <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                          <YAxis tick={{ fontSize: 12 }} />
+                          <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                          <YAxis tick={{ fontSize: 11 }} tickFormatter={(v: number) => formatNumber(v)} />
                           <RechartsTooltip 
                             formatter={(value: number) => formatNumber(value)}
                           />
                           <Legend />
-                          <Bar dataKey="目标" fill="#94a3b8" name="目标" />
-                          <Bar dataKey="业绩" fill="#3b82f6" name="业绩" />
+                          <Bar dataKey="目标" fill="#94a3b8" name="目标" barSize={24}>
+                            <LabelList position="top" style={{ fontSize: 10, fill: '#64748b' }} formatter={(v: number) => formatNumber(v)} />
+                          </Bar>
+                          <Bar dataKey="业绩" fill="#3b82f6" name="业绩" barSize={24}>
+                            <LabelList position="top" style={{ fontSize: 10, fill: '#3b82f6' }} formatter={(v: number) => formatNumber(v)} />
+                          </Bar>
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
                   </div>
                   
-                  {/* 达成率环形图 */}
+                  {/* 达成率柱状图 */}
                   <div className="space-y-3">
-                    <h4 className="font-medium text-center">达成率对比</h4>
+                    <h4 className="font-medium text-center">达成率对比（%）</h4>
                     <div className="h-[280px]" style={{ width: '100%' }}>
                       <ResponsiveContainer>
                         <BarChart
@@ -379,24 +385,31 @@ export default function PerformancePage() {
                             const rate = data.target > 0 ? (data.actual / data.target) * 100 : 0;
                             return {
                               name: MetricTypeLabels[metric].replace('-PFO', ''),
-                              达成率: Math.min(rate, 150), // 限制最大值
-                              是否达标: rate >= 100 ? '达标' : '未达标',
+                              达成率: Math.min(rate, 150),
+                              原始达成率: rate,
                             };
                           })}
-                          margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+                          margin={{ top: 30, right: 30, left: 40, bottom: 5 }}
+                          barCategoryGap="30%"
                         >
                           <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                          <YAxis tick={{ fontSize: 12 }} unit="%" domain={[0, 150]} />
+                          <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                          <YAxis tick={{ fontSize: 11 }} domain={[0, 150]} tickFormatter={(v) => `${v}%`} />
                           <RechartsTooltip 
-                            formatter={(value: number) => `${value.toFixed(1)}%`}
+                            formatter={(value: number, name: string) => name === '原始达成率' ? `${value.toFixed(1)}%` : `${value.toFixed(1)}%`}
                           />
-                          <Legend />
+                          <Legend formatter={() => '达成率'} />
                           <Bar 
                             dataKey="达成率" 
                             name="达成率"
-                            fill="#22c55e"
+                            barSize={32}
                           >
+                            <LabelList 
+                              dataKey="原始达成率" 
+                              position="top" 
+                              style={{ fontSize: 10, fill: '#374151' }} 
+                              formatter={(v: number) => `${v.toFixed(1)}%`} 
+                            />
                             {metrics.map((metric, index) => {
                               const data = chinaZoneAggregated[metric];
                               const rate = data.target > 0 ? data.actual / data.target : 0;

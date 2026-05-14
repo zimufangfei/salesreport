@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell, ComposedChart, Area } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell, ComposedChart, Area, LabelList } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { formatNumber, formatRate, formatCurrency, getAchievementRating, type MetricType, MetricTypeLabels } from '@/types/sales';
 
@@ -29,17 +29,21 @@ export function TargetActualChart({ data, title }: { data: ChartData[]; title: s
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+          <BarChart data={data} margin={{ top: 30, right: 30, left: 40, bottom: 5 }} barCategoryGap="30%">
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-            <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-            <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => formatNumber(v)} />
+            <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+            <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => formatNumber(v)} />
             <Tooltip 
               formatter={(value: number, name: string) => [formatNumber(value), name === 'target' ? '目标' : '业绩']}
               labelFormatter={(label) => `${label}`}
             />
             <Legend formatter={(value) => value === 'target' ? '目标' : '业绩'} />
-            <Bar dataKey="target" fill="#94a3b8" name="target" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="actual" fill="#3b82f6" name="actual" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="target" fill="#94a3b8" name="target" radius={[4, 4, 0, 0]} barSize={24}>
+              <LabelList position="top" style={{ fontSize: 10, fill: '#64748b' }} formatter={(v: number) => formatNumber(v)} />
+            </Bar>
+            <Bar dataKey="actual" fill="#3b82f6" name="actual" radius={[4, 4, 0, 0]} barSize={24}>
+              <LabelList position="top" style={{ fontSize: 10, fill: '#3b82f6' }} formatter={(v: number) => formatNumber(v)} />
+            </Bar>
           </BarChart>
         </ResponsiveContainer>
       </CardContent>
@@ -51,26 +55,28 @@ export function TargetActualChart({ data, title }: { data: ChartData[]; title: s
 export function AchievementRateChart({ data, title }: { data: ChartData[]; title: string }) {
   const chartData = data.map(d => ({
     ...d,
-    ratePercent: d.rate * 100,
+    ratePercent: Math.min(d.rate * 100, 150),
+    originalRate: d.rate * 100,
     fill: d.rate >= 1 ? '#22c55e' : d.rate >= 0.8 ? '#eab308' : '#ef4444',
   }));
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
+        <CardTitle>{title + '（%）'}</CardTitle>
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+          <BarChart data={chartData} margin={{ top: 30, right: 30, left: 40, bottom: 5 }} barCategoryGap="30%">
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-            <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-            <YAxis tick={{ fontSize: 12 }} domain={[0, 150]} tickFormatter={(v) => `${v}%`} />
+            <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+            <YAxis tick={{ fontSize: 11 }} domain={[0, 150]} tickFormatter={(v) => `${v}%`} />
             <Tooltip 
               formatter={(value: number) => [`${value.toFixed(1)}%`, '达成率']}
               labelFormatter={(label) => `${label}`}
             />
-            <Bar dataKey="ratePercent" radius={[4, 4, 0, 0]}>
+            <Bar dataKey="ratePercent" radius={[4, 4, 0, 0]} barSize={32}>
+              <LabelList dataKey="originalRate" position="top" style={{ fontSize: 10, fill: '#374151' }} formatter={(v: number) => `${v.toFixed(1)}%`} />
               {chartData.map((entry, index) => (
                 <Cell key={`cell-${index}`} fill={entry.fill} />
               ))}
