@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Database, RefreshCw, Download, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Database, RefreshCw, Download, ChevronLeft, ChevronRight, Filter, X } from 'lucide-react';
 import { formatNumber } from '@/lib/utils';
 
 interface SalesRecord {
@@ -28,6 +28,17 @@ interface SalesRecord {
   updated_at: string;
 }
 
+interface FilterOptions {
+  years: number[];
+  quarters: number[];
+  metric_names: string[];
+  china_zones: string[];
+  regions: string[];
+  position_types: string[];
+  person_names: string[];
+  dimension_types: string[];
+}
+
 export default function DatabasePage() {
   const [data, setData] = useState<SalesRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,12 +47,71 @@ export default function DatabasePage() {
   const [pageSize, setPageSize] = useState(50);
   const [sortBy, setSortBy] = useState<string>('year');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  
+  // 筛选状态
+  const [filterOptions, setFilterOptions] = useState<FilterOptions>({
+    years: [],
+    quarters: [],
+    metric_names: [],
+    china_zones: [],
+    regions: [],
+    position_types: [],
+    person_names: [],
+    dimension_types: []
+  });
+  
+  const [filters, setFilters] = useState<{
+    year: string;
+    quarter: string;
+    metric_name: string;
+    china_zone: string;
+    region: string;
+    position_type: string;
+    person_name: string;
+    dimension_type: string;
+  }>({
+    year: '',
+    quarter: '',
+    metric_name: '',
+    china_zone: '',
+    region: '',
+    position_type: '',
+    person_name: '',
+    dimension_type: ''
+  });
+
+  // 获取筛选选项
+  const fetchFilterOptions = async () => {
+    try {
+      const res = await fetch('/api/database/options');
+      const result = await res.json();
+      if (result.success) {
+        setFilterOptions(result.data);
+      }
+    } catch (error) {
+      console.error('获取筛选选项失败:', error);
+    }
+  };
 
   // 获取数据库数据
   const fetchData = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/database?page=${page}&pageSize=${pageSize}&sortBy=${sortBy}&sortOrder=${sortOrder}`);
+      const params = new URLSearchParams({
+        page: page.toString(),
+        pageSize: pageSize.toString(),
+        sortBy,
+        sortOrder
+      });
+      
+      // 添加筛选参数
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value) {
+          params.append(key, value);
+        }
+      });
+      
+      const res = await fetch(`/api/database?${params}`);
       const result = await res.json();
       if (result.success) {
         setData(result.data);
@@ -55,8 +125,30 @@ export default function DatabasePage() {
   };
 
   useEffect(() => {
+    fetchFilterOptions();
+  }, []);
+
+  useEffect(() => {
     fetchData();
-  }, [page, pageSize, sortBy, sortOrder]);
+  }, [page, pageSize, sortBy, sortOrder, filters]);
+
+  // 清除所有筛选
+  const clearAllFilters = () => {
+    setFilters({
+      year: '',
+      quarter: '',
+      metric_name: '',
+      china_zone: '',
+      region: '',
+      position_type: '',
+      person_name: '',
+      dimension_type: ''
+    });
+    setPage(1);
+  };
+
+  // 检查是否有激活的筛选
+  const hasActiveFilters = Object.values(filters).some(v => v !== '');
 
   // 导出CSV
   const exportCSV = () => {
@@ -92,6 +184,27 @@ export default function DatabasePage() {
     }
   };
 
+  // 筛选处理
+  const handleFilterChange = (key: string, value: string) => {
+    setFilters(prev => ({ ...prev, [key]: value }));
+    setPage(1);
+  };
+
+  // 筛选下拉框组件
+  const FilterSelect = ({ column, options, value }: { column: string; options: (string | number)[]; value: string }) => (
+    <select
+      className="w-full text-xs border border-slate-200 rounded px-1 py-0.5 bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+      value={value}
+      onChange={(e) => handleFilterChange(column, e.target.value)}
+    >
+      <option value="">全部</option>
+      {options.map(opt => (
+        <option key={String(opt)} value={String(opt)}>{opt}</option>
+      ))}
+    </select>
+  );
+
+  // 可排序表头
   const SortableHeader = ({ column, label }: { column: string; label: string }) => (
     <th 
       className="px-2 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider cursor-pointer hover:bg-slate-100"
@@ -118,6 +231,12 @@ export default function DatabasePage() {
           </Badge>
         </div>
         <div className="flex items-center gap-2">
+          {hasActiveFilters && (
+            <Button variant="ghost" size="sm" onClick={clearAllFilters} className="text-red-600">
+              <X className="h-4 w-4 mr-1" />
+              清除筛选
+            </Button>
+          )}
           <Button variant="outline" size="sm" onClick={fetchData}>
             <RefreshCw className="h-4 w-4 mr-1" />
             刷新
@@ -137,15 +256,39 @@ export default function DatabasePage() {
               <thead className="bg-slate-50">
                 <tr>
                   <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">#</th>
-                  <SortableHeader column="year" label="年份" />
-                  <SortableHeader column="quarter" label="季度" />
-                  <SortableHeader column="metric_name" label="指标名称" />
+                  <th className="px-2 py-1">
+                    <SortableHeader column="year" label="年份" />
+                    <FilterSelect column="year" options={filterOptions.years} value={filters.year} />
+                  </th>
+                  <th className="px-2 py-1">
+                    <SortableHeader column="quarter" label="季度" />
+                    <FilterSelect column="quarter" options={filterOptions.quarters} value={filters.quarter} />
+                  </th>
+                  <th className="px-2 py-1">
+                    <SortableHeader column="metric_name" label="指标名称" />
+                    <FilterSelect column="metric_name" options={filterOptions.metric_names} value={filters.metric_name} />
+                  </th>
                   <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">单位</th>
-                  <SortableHeader column="china_zone" label="南北中国区" />
-                  <SortableHeader column="region" label="大区" />
-                  <SortableHeader column="position_type" label="职位类型" />
-                  <SortableHeader column="person_name" label="姓名" />
-                  <SortableHeader column="dimension_type" label="维度类型" />
+                  <th className="px-2 py-1">
+                    <SortableHeader column="china_zone" label="南北中国区" />
+                    <FilterSelect column="china_zone" options={filterOptions.china_zones} value={filters.china_zone} />
+                  </th>
+                  <th className="px-2 py-1">
+                    <SortableHeader column="region" label="大区" />
+                    <FilterSelect column="region" options={filterOptions.regions} value={filters.region} />
+                  </th>
+                  <th className="px-2 py-1">
+                    <SortableHeader column="position_type" label="职位类型" />
+                    <FilterSelect column="position_type" options={filterOptions.position_types} value={filters.position_type} />
+                  </th>
+                  <th className="px-2 py-1">
+                    <SortableHeader column="person_name" label="姓名" />
+                    <FilterSelect column="person_name" options={filterOptions.person_names} value={filters.person_name} />
+                  </th>
+                  <th className="px-2 py-1">
+                    <SortableHeader column="dimension_type" label="维度类型" />
+                    <FilterSelect column="dimension_type" options={filterOptions.dimension_types} value={filters.dimension_type} />
+                  </th>
                   <SortableHeader column="dimension_name" label="维度名称" />
                   <SortableHeader column="target_value" label="目标值" />
                   <SortableHeader column="actual_value" label="实际值" />
@@ -205,50 +348,48 @@ export default function DatabasePage() {
               </tbody>
             </table>
           </div>
+
+          {/* 分页 */}
+          <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200">
+            <div className="flex items-center gap-2 text-xs text-slate-500">
+              <span>每页</span>
+              <select
+                className="border border-slate-200 rounded px-2 py-1"
+                value={pageSize}
+                onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+              >
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+                <option value={200}>200</option>
+              </select>
+              <span>条</span>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page === 1}
+                onClick={() => setPage(page - 1)}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="text-sm text-slate-600">
+                第 {page} / {totalPages || 1} 页
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page >= totalPages}
+                onClick={() => setPage(page + 1)}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
-
-      {/* 分页 */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-slate-500">每页显示</span>
-          <select 
-            value={pageSize} 
-            onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
-            className="border rounded px-2 py-1 text-sm"
-          >
-            <option value={20}>20</option>
-            <option value={50}>50</option>
-            <option value={100}>100</option>
-            <option value={200}>200</option>
-          </select>
-          <span className="text-sm text-slate-500">条记录</span>
-        </div>
-        
-        <div className="flex items-center gap-2">
-          <Button 
-            variant="outline" 
-            size="sm" 
-            disabled={page === 1}
-            onClick={() => setPage(page - 1)}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            上一页
-          </Button>
-          <span className="text-sm text-slate-600">
-            第 {page} / {totalPages} 页
-          </span>
-          <Button 
-            variant="outline" 
-            size="sm" 
-            disabled={page >= totalPages}
-            onClick={() => setPage(page + 1)}
-          >
-            下一页
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
     </div>
   );
 }
