@@ -23,6 +23,7 @@ interface SalesDataItem {
   dimension_name: string;
   position_type?: string;
   person_name?: string;
+  region?: string;
   target_value: number;
   actual_value: number;
 }
@@ -75,62 +76,41 @@ export default function RankingPage() {
   // 所有大区列表
   const allRegions = ['华北一区', '华北二区', '西北区', '华东区', '华中区', '华南区', '西南区'];
 
-  // 计算排名
-  const calculateRanking = (
-    metricType: MetricType, 
-    dimensionType: DimensionType, 
+  // 计算大区排名（使用 position_type='大区经理'）
+  const calculateRegionRanking = (
+    metricType: MetricType,
     sortBy: 'achievement' | 'actual'
   ) => {
+    // 过滤大区经理数据
     const data = salesData.filter(d => 
-      d.metric_type === metricType && d.dimension_type === dimensionType
+      d.metric_type === metricType && 
+      d.position_type === '大区经理'
     );
 
-    // 对于大区排名，确保所有7个大区都出现
-    if (dimensionType === 'region') {
-      const regionMap = new Map<string, { target: number; actual: number }>();
-      
-      // 初始化所有大区
-      allRegions.forEach(region => {
-        regionMap.set(region, { target: 0, actual: 0 });
-      });
-      
-      // 填充有数据的大区
-      data.forEach(d => {
-        const region = d.dimension_name;
-        if (regionMap.has(region)) {
-          const existing = regionMap.get(region)!;
-          regionMap.set(region, {
-            target: existing.target + Number(d.target_value),
-            actual: existing.actual + Number(d.actual_value),
-          });
-        }
-      });
-      
-      const ranked = Array.from(regionMap.entries()).map(([name, values]) => ({
-        name,
-        target: values.target,
-        actual: values.actual,
-        rate: values.target > 0 ? values.actual / values.target : 0,
-      }));
-
-      ranked.sort((a, b) => {
-        if (sortBy === 'achievement') {
-          return b.rate - a.rate;
-        }
-        return b.actual - a.actual;
-      });
-
-      return ranked.map((item, index) => ({
-        ...item,
-        rank: index + 1,
-      }));
-    }
-
-    const ranked = data.map(d => ({
-      name: d.dimension_name,
-      target: Number(d.target_value),
-      actual: Number(d.actual_value),
-      rate: Number(d.target_value) > 0 ? Number(d.actual_value) / Number(d.target_value) : 0,
+    const regionMap = new Map<string, { target: number; actual: number }>();
+    
+    // 初始化所有大区
+    allRegions.forEach(region => {
+      regionMap.set(region, { target: 0, actual: 0 });
+    });
+    
+    // 填充有数据的大区
+    data.forEach(d => {
+      const region = d.region || '';
+      if (regionMap.has(region)) {
+        const existing = regionMap.get(region)!;
+        regionMap.set(region, {
+          target: existing.target + Number(d.target_value),
+          actual: existing.actual + Number(d.actual_value),
+        });
+      }
+    });
+    
+    const ranked = Array.from(regionMap.entries()).map(([name, values]) => ({
+      name,
+      target: values.target,
+      actual: values.actual,
+      rate: values.target > 0 ? values.actual / values.target : 0,
     }));
 
     ranked.sort((a, b) => {
@@ -146,7 +126,59 @@ export default function RankingPage() {
     }));
   };
 
-  // 计算南北中国区排名（使用 position_type 过滤）
+  // 计算个人排名（省区经理+销售代表）
+  const calculatePersonRanking = (
+    metricType: MetricType,
+    sortBy: 'achievement' | 'actual'
+  ) => {
+    // 过滤省区经理和销售代表数据
+    const data = salesData.filter(d => 
+      d.metric_type === metricType && 
+      d.position_type && 
+      ['省区经理', '销售代表'].includes(d.position_type) &&
+      d.person_name && 
+      d.person_name.trim() !== '' && 
+      d.person_name !== '空缺'
+    );
+
+    // 按人员聚合
+    const personMap = new Map<string, { target: number; actual: number }>();
+    
+    data.forEach(d => {
+      const name = d.person_name || '';
+      if (!name || name === '空缺') return;
+      
+      if (!personMap.has(name)) {
+        personMap.set(name, { target: 0, actual: 0 });
+      }
+      const existing = personMap.get(name)!;
+      personMap.set(name, {
+        target: existing.target + Number(d.target_value),
+        actual: existing.actual + Number(d.actual_value),
+      });
+    });
+
+    const ranked = Array.from(personMap.entries()).map(([name, values]) => ({
+      name,
+      target: values.target,
+      actual: values.actual,
+      rate: values.target > 0 ? values.actual / values.target : 0,
+    }));
+
+    ranked.sort((a, b) => {
+      if (sortBy === 'achievement') {
+        return b.rate - a.rate;
+      }
+      return b.actual - a.actual;
+    });
+
+    return ranked.map((item, index) => ({
+      ...item,
+      rank: index + 1,
+    }));
+  };
+
+  // 计算南北中国区排名（使用 position_type='高级大区经理'）
   const calculateChinaZoneRanking = (
     metricType: MetricType,
     sortBy: 'achievement' | 'actual'
@@ -158,7 +190,7 @@ export default function RankingPage() {
     );
 
     const ranked = data.map(d => ({
-      name: d.person_name || d.dimension_name,
+      name: d.region || d.person_name || '', // 使用 region 显示南北中国区名称
       target: Number(d.target_value),
       actual: Number(d.actual_value),
       rate: Number(d.target_value) > 0 ? Number(d.actual_value) / Number(d.target_value) : 0,
@@ -249,14 +281,14 @@ export default function RankingPage() {
               <RankingSection
                 title="大区排名"
                 description="按达成率排名"
-                data={calculateRanking('hospital_implant', 'region', 'achievement')}
+                data={calculateRegionRanking('hospital_implant', 'achievement')}
                 getRankIcon={getRankIcon}
               />
             </div>
             <RankingSection
               title="省区经理/代表排名"
               description="按达成率排名"
-              data={calculateRanking('hospital_implant', 'province', 'achievement')}
+              data={calculatePersonRanking('hospital_implant', 'achievement')}
               getRankIcon={getRankIcon}
               showAll
             />
@@ -274,14 +306,14 @@ export default function RankingPage() {
               <RankingSection
                 title="大区排名"
                 description="按达成率排名"
-                data={calculateRanking('new_hospital', 'region', 'achievement')}
+                data={calculateRegionRanking('new_hospital', 'achievement')}
                 getRankIcon={getRankIcon}
               />
             </div>
             <RankingSection
               title="省区经理/代表排名"
               description="按达成率排名"
-              data={calculateRanking('new_hospital', 'province', 'achievement')}
+              data={calculatePersonRanking('new_hospital', 'achievement')}
               getRankIcon={getRankIcon}
               showAll
             />
@@ -299,14 +331,14 @@ export default function RankingPage() {
               <RankingSection
                 title="大区排名"
                 description="按达成率排名"
-                data={calculateRanking('channel_sales', 'region', 'achievement')}
+                data={calculateRegionRanking('channel_sales', 'achievement')}
                 getRankIcon={getRankIcon}
               />
             </div>
             <RankingSection
               title="省区经理/代表排名"
               description="按达成率排名"
-              data={calculateRanking('channel_sales', 'province', 'achievement')}
+              data={calculatePersonRanking('channel_sales', 'achievement')}
               getRankIcon={getRankIcon}
               showAll
             />
