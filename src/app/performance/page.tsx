@@ -204,12 +204,15 @@ export default function PerformancePage() {
 
   // 准备图表数据
   const prepareChartData = (dataMap: Record<string, Record<MetricType, { target: number; actual: number }>>, metricType: MetricType) => {
-    return Object.entries(dataMap).map(([name, metrics]) => ({
-      name,
-      target: metrics[metricType].target,
-      actual: metrics[metricType].actual,
-      rate: metrics[metricType].target > 0 ? metrics[metricType].actual / metrics[metricType].target : 0,
-    })).sort((a, b) => b.rate - a.rate); // 按达成率从高到低排序
+    return Object.entries(dataMap)
+      .filter(([name]) => name && name.trim() !== '') // 过滤空名字
+      .map(([name, metrics]) => ({
+        name,
+        target: metrics[metricType].target,
+        actual: metrics[metricType].actual,
+        rate: metrics[metricType].target > 0 ? metrics[metricType].actual / metrics[metricType].target : 0,
+      }))
+      .sort((a, b) => b.rate - a.rate); // 按达成率从高到低排序
   };
 
   // 准备中国区图表数据
