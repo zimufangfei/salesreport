@@ -66,12 +66,12 @@ export function AchievementRateChart({ data, title }: { data: ChartData[]; title
         <CardTitle>{title + '（%）'}</CardTitle>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={Math.max(200, chartData.length * 50 + 50)}>
+        <ResponsiveContainer width="100%" height={Math.max(200, chartData.length * 35 + 50)}>
           <BarChart 
             data={chartData} 
             layout="vertical"
             margin={{ top: 10, right: 50, left: 80, bottom: 5 }}
-            barCategoryGap="20%"
+            barCategoryGap="10%"
           >
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
             <XAxis type="number" domain={[0, 150]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
@@ -81,7 +81,7 @@ export function AchievementRateChart({ data, title }: { data: ChartData[]; title
               labelFormatter={(label) => `${label}`}
             />
             <ReferenceLine x={100} stroke="#ef4444" strokeDasharray="5 5" strokeWidth={2} label={{ value: '100%', position: 'top', fill: '#ef4444', fontSize: 10 }} />
-            <Bar dataKey="ratePercent" radius={[0, 4, 4, 0]} barSize={20}>
+            <Bar dataKey="ratePercent" radius={[0, 4, 4, 0]} barSize={16}>
               <LabelList dataKey="originalRate" position="right" style={{ fontSize: 10, fill: '#374151' }} formatter={(v: number) => `${v.toFixed(1)}%`} />
               {chartData.map((entry, index) => (
                 <Cell key={`cell-${index}`} fill={entry.fill} />
