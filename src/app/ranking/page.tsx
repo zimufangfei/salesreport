@@ -81,21 +81,9 @@ export default function RankingPage() {
     dimensionType: DimensionType, 
     sortBy: 'achievement' | 'actual'
   ) => {
-    // 对于省区经理/代表排名，同时包含 province 和 person 类型的数据
-    let data: SalesDataItem[];
-    if (dimensionType === 'province') {
-      data = salesData.filter(d => 
-        d.metric_type === metricType && 
-        (d.dimension_type === 'province' || d.dimension_type === 'person') &&
-        d.position_type !== '高级大区经理' &&
-        d.position_type !== '大区经理' &&
-        d.dimension_name !== '空缺'
-      );
-    } else {
-      data = salesData.filter(d => 
-        d.metric_type === metricType && d.dimension_type === dimensionType
-      );
-    }
+    const data = salesData.filter(d => 
+      d.metric_type === metricType && d.dimension_type === dimensionType
+    );
 
     // 对于大区排名，确保所有7个大区都出现
     if (dimensionType === 'region') {
