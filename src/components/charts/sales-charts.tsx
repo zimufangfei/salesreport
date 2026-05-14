@@ -58,7 +58,7 @@ export function AchievementRateChart({ data, title }: { data: ChartData[]; title
     ratePercent: Math.min(d.rate * 100, 150),
     originalRate: d.rate * 100,
     fill: d.rate >= 1 ? '#22c55e' : d.rate >= 0.8 ? '#eab308' : '#ef4444',
-  }));
+  })).sort((a, b) => b.originalRate - a.originalRate);
 
   return (
     <Card>

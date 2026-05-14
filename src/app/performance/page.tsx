@@ -56,7 +56,7 @@ export default function PerformancePage() {
   const [salesData, setSalesData] = useState<SalesDataItem[]>([]);
   const [activeTab, setActiveTab] = useState<TabType>('china');
 
-  const metrics: MetricType[] = ['channel_sales', 'new_hospital', 'hospital_implant'];
+  const metrics: MetricType[] = ['hospital_implant', 'channel_sales', 'new_hospital'];
 
   // 获取可用年份
   useEffect(() => {
