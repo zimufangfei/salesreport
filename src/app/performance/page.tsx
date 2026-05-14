@@ -181,7 +181,7 @@ export default function PerformancePage() {
     const result: Record<string, Record<MetricType, { target: number; actual: number }>> = {};
     
     salesData.filter(d => 
-      d.dimension_type === 'person' &&
+      (d.dimension_type === 'person' || d.dimension_type === 'province') && // 包含person和province类型
       d.person_name && d.person_name.trim() !== '' && d.person_name !== '空缺' && // 排除名字空缺
       d.position_type !== '高级大区经理' && // 排除南北中国区负责人
       d.position_type !== '大区经理' // 排除大区经理
