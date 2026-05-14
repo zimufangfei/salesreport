@@ -87,7 +87,9 @@ export default function PerformancePage() {
     fetchData();
   }, [year, quarter]);
 
-  // 聚合计算中国区数据（南北中国区负责人业绩之和）
+  // 聚合计算中国区数据
+  // 新医院开发：取各大区经理业绩之和
+  // 其他指标：取南北中国区负责人业绩之和
   const chinaZoneAggregated = useMemo(() => {
     const result: Record<MetricType, { target: number; actual: number }> = {
       channel_sales: { target: 0, actual: 0 },
@@ -95,9 +97,17 @@ export default function PerformancePage() {
       hospital_implant: { target: 0, actual: 0 },
     };
     
-    // 只取南北中国区负责人的数据（position_type = '高级大区经理'）
+    // 新医院开发：取各大区经理的数据
     salesData
-      .filter(item => item.position_type === '高级大区经理')
+      .filter(item => item.position_type === '大区经理' && item.metric_type === 'new_hospital')
+      .forEach(item => {
+        result.new_hospital.target += Number(item.target_value) || 0;
+        result.new_hospital.actual += Number(item.actual_value) || 0;
+      });
+    
+    // 其他指标：取南北中国区负责人的数据
+    salesData
+      .filter(item => item.position_type === '高级大区经理' && item.metric_type !== 'new_hospital')
       .forEach(item => {
         result[item.metric_type].target += Number(item.target_value) || 0;
         result[item.metric_type].actual += Number(item.actual_value) || 0;
