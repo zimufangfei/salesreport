@@ -104,15 +104,15 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
     }
 
 
-    // 大区数据标签位置（地图外部四周，互不遮挡）
+    // 大区数据标签位置（地图四周，不遮挡地图，互不遮挡）
     const regionLabelPositions: Record<string, [number, number]> = {
-      '华北一区': [127, 48],  // 右上角
-      '华北二区': [127, 38],  // 右侧偏上
-      '西北区': [75, 40],     // 左侧
-      '华东区': [127, 28],    // 右侧中间
-      '华中区': [127, 18],    // 右侧偏下
-      '华南区': [115, 10],    // 下方中间
-      '西南区': [95, 10],     // 下方偏左
+      '华北一区': [135, 50],  // 右上角外侧
+      '华北二区': [135, 40],  // 右侧偏上
+      '西北区': [70, 42],     // 左侧外侧
+      '华东区': [135, 30],    // 右侧中间
+      '华中区': [130, 20],    // 右侧偏下
+      '华南区': [115, 15],    // 下方中间
+      '西南区': [85, 18],     // 左下角外侧
     };
 
     // 配置项
@@ -164,8 +164,8 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
       geo: {
         map: 'china',
         roam: true,
-        zoom: 1.2,
-        center: [104, 36],
+        zoom: 1.0,
+        center: [104, 32],
         label: {
           show: true,
           fontSize: 10,
