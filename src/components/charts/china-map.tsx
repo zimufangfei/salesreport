@@ -106,9 +106,9 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
 
     // 大区数据标签位置（地图四周，靠近对应区域但不遮挡）
     const regionLabelPositions: Record<string, [number, number]> = {
-      '华北一区': [130, 55],  // 黑龙江上面
+      '华北一区': [130, 58],  // 黑龙江上面（更远）
       '华北二区': [135, 40],  // 右侧偏上
-      '西北区': [68, 40],     // 新疆左边
+      '西北区': [60, 40],     // 新疆左边（更远）
       '华东区': [135, 30],    // 右侧中间
       '华中区': [130, 20],    // 右侧偏下
       '华南区': [110, 12],    // 海南下面
