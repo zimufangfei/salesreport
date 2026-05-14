@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell, ComposedChart, Area, LabelList } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell, ComposedChart, Area, LabelList, ReferenceLine } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { formatNumber, formatRate, formatCurrency, getAchievementRating, type MetricType, MetricTypeLabels } from '@/types/sales';
 
@@ -51,7 +51,7 @@ export function TargetActualChart({ data, title }: { data: ChartData[]; title: s
   );
 }
 
-// 达成率柱状图
+// 达成率横向柱状图
 export function AchievementRateChart({ data, title }: { data: ChartData[]; title: string }) {
   const chartData = data.map(d => ({
     ...d,
@@ -66,17 +66,23 @@ export function AchievementRateChart({ data, title }: { data: ChartData[]; title
         <CardTitle>{title + '（%）'}</CardTitle>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={chartData} margin={{ top: 30, right: 30, left: 40, bottom: 5 }} barCategoryGap="30%">
+        <ResponsiveContainer width="100%" height={Math.max(200, chartData.length * 50 + 50)}>
+          <BarChart 
+            data={chartData} 
+            layout="vertical"
+            margin={{ top: 10, right: 50, left: 80, bottom: 5 }}
+            barCategoryGap="20%"
+          >
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-            <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-            <YAxis tick={{ fontSize: 11 }} domain={[0, 150]} tickFormatter={(v) => `${v}%`} />
+            <XAxis type="number" domain={[0, 150]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
+            <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={70} />
             <Tooltip 
               formatter={(value: number) => [`${value.toFixed(1)}%`, '达成率']}
               labelFormatter={(label) => `${label}`}
             />
-            <Bar dataKey="ratePercent" radius={[4, 4, 0, 0]} barSize={32}>
-              <LabelList dataKey="originalRate" position="top" style={{ fontSize: 10, fill: '#374151' }} formatter={(v: number) => `${v.toFixed(1)}%`} />
+            <ReferenceLine x={100} stroke="#ef4444" strokeDasharray="5 5" strokeWidth={2} label={{ value: '100%', position: 'top', fill: '#ef4444', fontSize: 10 }} />
+            <Bar dataKey="ratePercent" radius={[0, 4, 4, 0]} barSize={20}>
+              <LabelList dataKey="originalRate" position="right" style={{ fontSize: 10, fill: '#374151' }} formatter={(v: number) => `${v.toFixed(1)}%`} />
               {chartData.map((entry, index) => (
                 <Cell key={`cell-${index}`} fill={entry.fill} />
               ))}
