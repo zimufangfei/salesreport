@@ -26,6 +26,7 @@ interface ParsedRecord {
   region: string;
   position_type: string;
   person_name: string;
+  employee_id?: string; // 工号
   dimension_type: string;
   dimension_name: string;
   target_value: number;
@@ -152,6 +153,7 @@ export default function DataUploadPage() {
         const region = String(row['大区'] || row['区域'] || '');  // 兼容新旧表列名
         const positionType = String(row['职位类别'] || '');
         const personName = String(row['姓名'] || '');
+        const employeeId = String(row['工号'] || '');  // 工号
         const kpiName = String(row['KPI名称'] || '');
         const unit = String(row['单位'] || '');
         const quarterStr = String(row['季度'] || '');
@@ -185,6 +187,7 @@ export default function DataUploadPage() {
           region,
           position_type: positionType,
           person_name: personName,
+          employee_id: employeeId || undefined,
           dimension_type: dimensionType,
           dimension_name: dimensionName,
           target_value: targetValue,

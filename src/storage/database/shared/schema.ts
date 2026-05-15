@@ -83,6 +83,7 @@ export const salesData = pgTable(
     // 人员信息
     position_type: varchar("position_type", { length: 30 }),    // 职位类别：大区经理、省区经理、销售代表
     person_name: varchar("person_name", { length: 50 }),        // 姓名
+    employee_id: varchar("employee_id", { length: 20 }),        // 工号
     
     // 数据维度层级
     dimension_type: varchar("dimension_type", { length: 30 }).notNull(), // 'china'(中国区) | 'china_zone'(南北中国区) | 'region'(大区) | 'province'(省区) | 'person'(个人)

@@ -79,6 +79,7 @@ export interface SalesDataRecord {
   position_type?: string;
   person_name?: string;
   metric_name?: string;
+  employee_id?: string; // 工号
 }
 
 // 分析结果
