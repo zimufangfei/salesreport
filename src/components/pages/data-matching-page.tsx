@@ -44,16 +44,24 @@ const DATABASE_FIELDS = [
 // 上传表格列名到数据库字段的映射（用于自动匹配）
 const UPLOAD_COLUMN_MAPPING: Record<string, string> = {
   '绩效年度': 'year',
+  '年度': 'year',
   '季度': 'quarter',
   'KPI名称': 'metric_name',
+  '指标名称': 'metric_name',
   '姓名': 'person_name',
+  '人员姓名': 'person_name',
   '大区': 'region',
   '区域': 'region',
   '职位类别': 'position_type',
+  '职位类型': 'position_type',
   '南北中国区': 'china_zone',
+  '中国区': 'china_zone',
   '季度目标': 'target_value',
+  '目标': 'target_value',
   '季度业绩': 'actual_value',
+  '业绩': 'actual_value',
   '单位': 'unit',
+  '指标类型': 'metric_type',
 };
 
 // 默认索引字段（数据库字段key）
@@ -232,7 +240,13 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
       // 在数据库中查找匹配记录
       const matchingRecords = databaseRecords.filter(dbRecord => {
         return Object.entries(conditions).every(([key, value]) => {
-          return dbRecord[key] == value;
+          const dbValue = dbRecord[key];
+          // 处理数值类型比较
+          if (typeof value === 'number' || typeof dbValue === 'number') {
+            return Number(dbValue) === Number(value);
+          }
+          // 字符串比较（忽略大小写和空格）
+          return String(dbValue).trim() === String(value).trim();
         });
       });
 
@@ -273,7 +287,13 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
       // 在数据库中查找匹配记录
       const matchingRecords = databaseRecords.filter(dbRecord => {
         return Object.entries(conditions).every(([key, value]) => {
-          return dbRecord[key] == value;
+          const dbValue = dbRecord[key];
+          // 处理数值类型比较
+          if (typeof value === 'number' || typeof dbValue === 'number') {
+            return Number(dbValue) === Number(value);
+          }
+          // 字符串比较（忽略大小写和空格）
+          return String(dbValue).trim() === String(value).trim();
         });
       });
 
@@ -408,6 +428,18 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                 索引字段用于匹配上传数据与数据库记录。左边选择上传表格字段，右边选择数据库字段，系统将通过这些字段查找需要更新的记录。
               </AlertDescription>
             </Alert>
+
+            {/* 调试信息：显示上传表格字段 */}
+            {uploadFields.length > 0 && (
+              <div className="p-3 bg-gray-50 rounded-lg text-sm">
+                <div className="font-medium text-gray-700 mb-1">上传表格字段：</div>
+                <div className="flex flex-wrap gap-2">
+                  {uploadFields.map((f, i) => (
+                    <span key={i} className="px-2 py-0.5 bg-white border rounded text-gray-600">{f}</span>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* 双列字段映射 */}
             <div className="space-y-4">
