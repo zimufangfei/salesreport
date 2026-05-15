@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Database, RefreshCw, Download, ChevronLeft, ChevronRight, Filter, X, Lock, KeyRound } from 'lucide-react';
+import { Database, RefreshCw, Download, ChevronLeft, ChevronRight, ChevronDown, Filter, X, Lock, KeyRound } from 'lucide-react';
 import { formatNumber } from '@/lib/utils';
 import { PageNavigation } from '@/components/ui/page-navigation';
 import { ChangePasswordDialog } from '@/components/ui/change-password-dialog';
@@ -46,6 +46,7 @@ export default function DatabasePage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
+  const [showExportMenu, setShowExportMenu] = useState(false);
   
   // 从 localStorage 读取密码，如果没有则使用默认密码
   const getStoredPassword = () => {
@@ -194,15 +195,15 @@ export default function DatabasePage() {
   // 检查是否有激活的筛选
   const hasActiveFilters = Object.values(filters).some(v => v !== '');
 
-  // 导出CSV
-  const exportCSV = () => {
+  // 导出CSV - 导出当前页
+  const exportCurrentPage = () => {
     const headers = [
       '年份', '季度', '指标类型', '指标名称', '单位', '南北中国区', '南北中国区负责人',
-      '大区', '职位类型', '姓名', '维度类型', '维度名称', '目标值', '实际值', '数据来源'
+      '大区', '职位类型', '姓名', '目标值', '实际值', '数据来源'
     ];
     const rows = data.map(d => [
       d.year, d.quarter, d.metric_type, d.metric_name, d.unit, d.china_zone, d.china_zone_leader,
-      d.region, d.position_type, d.person_name, d.dimension_type, d.dimension_name,
+      d.region, d.position_type, d.person_name,
       d.target_value ?? '', d.actual_value ?? '', d.data_source
     ]);
     
@@ -211,9 +212,50 @@ export default function DatabasePage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `database_${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `database_current_${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  // 导出CSV - 导出所有页
+  const exportAllData = async () => {
+    try {
+      // 获取所有数据
+      const params = new URLSearchParams();
+      params.set('pageSize', String(totalCount));
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value) params.set(key, value);
+      });
+      if (sortBy) {
+        params.set('sortBy', sortBy);
+        params.set('sortOrder', sortOrder);
+      }
+      
+      const res = await fetch(`/api/database?${params}`);
+      const json = await res.json();
+      const allData = json.data || [];
+      
+      const headers = [
+        '年份', '季度', '指标类型', '指标名称', '单位', '南北中国区', '南北中国区负责人',
+        '大区', '职位类型', '姓名', '目标值', '实际值', '数据来源'
+      ];
+      const rows = allData.map((d: SalesRecord) => [
+        d.year, d.quarter, d.metric_type, d.metric_name, d.unit, d.china_zone, d.china_zone_leader,
+        d.region, d.position_type, d.person_name,
+        d.target_value ?? '', d.actual_value ?? '', d.data_source
+      ]);
+      
+      const csvContent = [headers, ...rows].map(row => row.join(',')).join('\n');
+      const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `database_all_${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('导出失败:', error);
+    }
   };
 
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -327,10 +369,35 @@ export default function DatabasePage() {
             <RefreshCw className="h-4 w-4 mr-1" />
             刷新
           </Button>
-          <Button variant="outline" size="sm" onClick={exportCSV}>
-            <Download className="h-4 w-4 mr-1" />
-            导出当前页
-          </Button>
+          <div className="relative">
+            <Button variant="outline" size="sm" onClick={() => setShowExportMenu(!showExportMenu)}>
+              <Download className="h-4 w-4 mr-1" />
+              导出数据
+              <ChevronDown className="h-4 w-4 ml-1" />
+            </Button>
+            {showExportMenu && (
+              <div className="absolute right-0 mt-1 w-32 bg-white border border-slate-200 rounded-md shadow-lg z-10">
+                <button
+                  className="w-full px-3 py-2 text-left text-sm hover:bg-slate-100"
+                  onClick={() => {
+                    exportCurrentPage();
+                    setShowExportMenu(false);
+                  }}
+                >
+                  导出当前页
+                </button>
+                <button
+                  className="w-full px-3 py-2 text-left text-sm hover:bg-slate-100"
+                  onClick={() => {
+                    exportAllData();
+                    setShowExportMenu(false);
+                  }}
+                >
+                  导出所有页
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -372,13 +439,6 @@ export default function DatabasePage() {
                     <FilterSelect column="person_name" options={filterOptions.person_names} value={filters.person_name} />
                   </th>
                   <th className="px-2 py-1">
-                    <SortableHeader column="dimension_type" label="维度类型" />
-                    <FilterSelect column="dimension_type" options={filterOptions.dimension_types} value={filters.dimension_type} />
-                  </th>
-                  <th className="px-2 py-1">
-                    <SortableHeader column="dimension_name" label="维度名称" />
-                  </th>
-                  <th className="px-2 py-1">
                     <SortableHeader column="target_value" label="季度目标" />
                   </th>
                   <th className="px-2 py-1">
@@ -418,8 +478,6 @@ export default function DatabasePage() {
                         <td className="px-2 py-2 text-xs text-slate-900">{row.region || '-'}</td>
                         <td className="px-2 py-2 text-xs text-slate-500">{row.position_type || '-'}</td>
                         <td className="px-2 py-2 text-xs text-slate-900 font-medium">{row.person_name || '-'}</td>
-                        <td className="px-2 py-2 text-xs text-slate-500">{row.dimension_type || '-'}</td>
-                        <td className="px-2 py-2 text-xs text-slate-900">{row.dimension_name || '-'}</td>
                         <td className="px-2 py-2 text-xs text-slate-900 text-right font-mono">
                           {formatNumber(row.target_value)}
                         </td>
