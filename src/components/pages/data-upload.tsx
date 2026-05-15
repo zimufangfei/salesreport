@@ -640,7 +640,7 @@ export default function DataUploadPage() {
                         <span className="w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-bold">I</span>
                         <span className="font-semibold text-blue-700">Insert（插入）</span>
                       </div>
-                      <p className="text-gray-600 leading-relaxed">将上传表格中的数据全部添加到数据库。如果数据库中已存在相同索引（年份+季度+KPI名称+区域+姓名）的记录，旧记录保存，同时插入新记录。</p>
+                      <p className="text-gray-600 leading-relaxed">将上传表格中的所有记录直接添加到数据库中，不需要索引字段匹配。</p>
                     </div>
                     <div className={`p-3 rounded-lg transition-all ${
                       operationMode === 'update' 
@@ -651,7 +651,7 @@ export default function DataUploadPage() {
                         <span className="w-6 h-6 rounded-full bg-orange-500 text-white flex items-center justify-center text-xs font-bold">U</span>
                         <span className="font-semibold text-orange-700">Update（更新）</span>
                       </div>
-                      <p className="text-gray-600 leading-relaxed">通过共同索引字段在数据库中查找目标记录。如果所有字段值都相同则不做更新；如果有字段值不同则更新相应字段。找不到对应记录则跳过。</p>
+                      <p className="text-gray-600 leading-relaxed">点击确认后，先设置索引字段和更新字段。通过索引字段在数据库中匹配记录，匹配到的记录用更新字段的值进行修改，匹配不到的记录跳过。</p>
                     </div>
                     <div className={`p-3 rounded-lg transition-all ${
                       operationMode === 'upsert' 
@@ -662,11 +662,11 @@ export default function DataUploadPage() {
                         <span className="w-6 h-6 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold">U+</span>
                         <span className="font-semibold text-green-700">Upsert（更新或插入）</span>
                       </div>
-                      <p className="text-gray-600 leading-relaxed">通过共同索引字段在数据库中查找目标记录。找到则比较所有字段，相同则跳过，不同则更新；找不到则新增一条记录。这是最常用的模式。</p>
+                      <p className="text-gray-600 leading-relaxed">点击确认后，先设置索引字段和更新字段。通过索引字段在数据库中匹配记录，匹配到的记录用更新字段的值进行修改，匹配不到的记录插入数据库。</p>
                     </div>
                   </div>
                   <div className="mt-3 pt-3 border-t text-xs text-gray-500">
-                    <span className="font-medium">共同索引字段：</span> 绩效年度 + 季度 + KPI名称 + 区域 + 姓名（这5个字段组合确定唯一一条记录）
+                    <span className="font-medium">说明：</span> Update和Upsert模式的索引字段和更新字段由用户在后续步骤中选择设置。
                   </div>
                 </div>
               </div>
