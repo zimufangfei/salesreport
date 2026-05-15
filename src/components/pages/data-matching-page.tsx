@@ -128,7 +128,10 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
 
   // 初始化更新字段映射（除索引字段外的其他字段）
   useEffect(() => {
-    const indexDbFields = indexMappings.map(m => m.dbField);
+    // 只有当索引字段已经初始化完成后才执行
+    if (indexMappings.length === 0 || indexMappings.every(m => !m.dbField)) return;
+    
+    const indexDbFields = indexMappings.map(m => m.dbField).filter(Boolean);
     const otherDbFields = DATABASE_FIELDS.filter(f => !indexDbFields.includes(f.key));
     
     const mappings: FieldMapping[] = otherDbFields.map(field => {
@@ -145,7 +148,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
             field.key.toLowerCase().includes(f.toLowerCase())
           ) || '';
       return { uploadField, dbField: field.key };
-    }).filter(m => m.uploadField !== ''); // 只保留有匹配的字段
+    });
     
     setUpdateMappings(mappings);
   }, [indexMappings, uploadFields]);
