@@ -29,6 +29,7 @@ interface SalesDataItem {
   region?: string;
   china_zone?: string;
   person_name?: string;
+  position_type?: string;
 }
 
 export default function DashboardPage() {
@@ -95,21 +96,23 @@ export default function DashboardPage() {
     fetchData();
   }, [year, quarter]);
 
-  // 准备地图数据 - 按大区聚合后映射到省份
+  // 准备地图数据 - 只取大区经理的数据
   const prepareMapData = (metricType: MetricType) => {
     const provinces = Object.keys(PROVINCE_TO_CHINA_ZONE);
     
-    // 先按大区聚合数据
+    // 只取大区经理的数据，按大区聚合
     const regionData: Record<string, { target: number; actual: number }> = {};
-    salesData.forEach(d => {
-      if (d.metric_type === metricType && d.region) {
-        if (!regionData[d.region]) {
-          regionData[d.region] = { target: 0, actual: 0 };
+    salesData
+      .filter(d => d.position_type === '大区经理')  // 只取大区经理数据
+      .forEach(d => {
+        if (d.metric_type === metricType && d.region) {
+          if (!regionData[d.region]) {
+            regionData[d.region] = { target: 0, actual: 0 };
+          }
+          regionData[d.region].target += Number(d.target_value) || 0;
+          regionData[d.region].actual += Number(d.actual_value) || 0;
         }
-        regionData[d.region].target += Number(d.target_value) || 0;
-        regionData[d.region].actual += Number(d.actual_value) || 0;
-      }
-    });
+      });
     
     return provinces.map(province => {
       const regionName = PROVINCE_TO_REGION[province];
