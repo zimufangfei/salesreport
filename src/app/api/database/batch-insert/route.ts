@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
       
       const formatted: any = {
         year: Number(record.year) || new Date().getFullYear(),
-        quarter: Number(record.quarter) || 1,
+        quarter: record.quarter || 'Q1',
         metric_type: record.metric_type || getMetricType(record.metric_name || ''),
         metric_name: record.metric_name || '',
         region: region,

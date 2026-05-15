@@ -336,12 +336,17 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
       const updates: any[] = [];
       const inserts: any[] = [];
 
+      // 处理匹配到的记录：执行更新
       matchResults.matched.forEach(({ upload, database }) => {
         database.forEach(dbRecord => {
           const updateData: any = { id: dbRecord.id };
-          updateMappings.forEach(({ uploadField, dbField }) => {
-            if (uploadField && dbField && upload[uploadField] !== undefined) {
-              updateData[dbField] = upload[uploadField];
+          updateMappings.forEach(({ uploadField, dbField, isManualInput, manualValue }) => {
+            if (dbField) {
+              // 如果是手动输入模式，使用手动输入的值；否则使用上传字段的值
+              const value = isManualInput ? manualValue : (uploadField ? upload[uploadField] : undefined);
+              if (value !== undefined && value !== null && value !== '') {
+                updateData[dbField] = value;
+              }
             }
           });
           if (Object.keys(updateData).length > 1) {
@@ -354,9 +359,14 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
       if (mode === 'upsert') {
         matchResults.unmatched.forEach(upload => {
           const insertData: any = {};
-          [...indexMappings, ...updateMappings].forEach(({ uploadField, dbField }) => {
-            if (uploadField && dbField && upload[uploadField] !== undefined) {
-              insertData[dbField] = upload[uploadField];
+          // 使用索引字段和更新字段的值
+          [...indexMappings, ...updateMappings].forEach(({ uploadField, dbField, isManualInput, manualValue }) => {
+            if (dbField) {
+              // 如果是手动输入模式，使用手动输入的值；否则使用上传字段的值
+              const value = isManualInput ? manualValue : (uploadField ? upload[uploadField] : undefined);
+              if (value !== undefined && value !== null && value !== '') {
+                insertData[dbField] = value;
+              }
             }
           });
           if (Object.keys(insertData).length > 0) {
