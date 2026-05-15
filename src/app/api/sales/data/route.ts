@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
       query = query.eq('year', Number(year));
     }
     if (quarter) {
-      query = query.eq('quarter', Number(quarter));
+      query = query.eq('quarter', quarter);
     }
     if (metricType) {
       query = query.eq('metric_type', metricType);
