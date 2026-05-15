@@ -224,34 +224,17 @@ export default function DashboardPage() {
 
         {/* 中国区汇总 */}
         {(() => {
-          // 计算中国区汇总：南北中国区之和
+          // 计算中国区汇总：南北中国区之和（取 position_type='高级大区经理' 的数据）
           const chinaSummary: Record<string, { target: number; actual: number }> = {};
           
-          ['北中国区', '南中国区'].forEach(zone => {
-            const leaderName = zone === '北中国区' ? '陈璀' : '刘伟';
-            const leaderData = salesData.filter(d => d.person_name === leaderName);
-            const zoneRegions = salesData.filter(d => d.china_zone === zone && d.dimension_type === 'region');
-            
-            // 新医院开发：取各大区之和
-            const newHospitalData = zoneRegions.filter(d => d.metric_type === 'new_hospital');
-            newHospitalData.forEach(d => {
-              if (!chinaSummary['new_hospital']) {
-                chinaSummary['new_hospital'] = { target: 0, actual: 0 };
-              }
-              chinaSummary['new_hospital'].target += Number(d.target_value) || 0;
-              chinaSummary['new_hospital'].actual += Number(d.actual_value) || 0;
-            });
-            
-            // 其他指标：取负责人个人业绩
-            leaderData.forEach(d => {
-              if (d.metric_type !== 'new_hospital') {
-                if (!chinaSummary[d.metric_type]) {
-                  chinaSummary[d.metric_type] = { target: 0, actual: 0 };
-                }
-                chinaSummary[d.metric_type].target += Number(d.target_value) || 0;
-                chinaSummary[d.metric_type].actual += Number(d.actual_value) || 0;
-              }
-            });
+          // 取南北中国区负责人的数据
+          const zoneLeaders = salesData.filter(d => d.position_type === '高级大区经理');
+          zoneLeaders.forEach(d => {
+            if (!chinaSummary[d.metric_type]) {
+              chinaSummary[d.metric_type] = { target: 0, actual: 0 };
+            }
+            chinaSummary[d.metric_type].target += Number(d.target_value) || 0;
+            chinaSummary[d.metric_type].actual += Number(d.actual_value) || 0;
           });
           
           return (
@@ -309,34 +292,17 @@ export default function DashboardPage() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {['北中国区', '南中国区'].map(zone => {
-                // 新医院开发：取该区域内各大区的目标/业绩之和
-                // 其他指标：取负责人个人业绩
-                const leaderName = zone === '北中国区' ? '陈璀' : '刘伟';
-                const leaderData = salesData.filter(d => d.person_name === leaderName);
-                const zoneRegions = salesData.filter(d => d.china_zone === zone && d.dimension_type === 'region');
+                // 取该区域负责人的数据（position_type='高级大区经理' 且 region=zone）
+                const leaderData = salesData.filter(d => d.position_type === '高级大区经理' && d.region === zone);
                 
                 // 按指标聚合
                 const metricSummary: Record<string, { target: number; actual: number }> = {};
-                
-                // 新医院开发指标：取各大区之和
-                const newHospitalData = zoneRegions.filter(d => d.metric_type === 'new_hospital');
-                newHospitalData.forEach(d => {
-                  if (!metricSummary['new_hospital']) {
-                    metricSummary['new_hospital'] = { target: 0, actual: 0 };
-                  }
-                  metricSummary['new_hospital'].target += Number(d.target_value) || 0;
-                  metricSummary['new_hospital'].actual += Number(d.actual_value) || 0;
-                });
-                
-                // 其他指标：取负责人个人业绩
                 leaderData.forEach(d => {
-                  if (d.metric_type !== 'new_hospital') {
-                    if (!metricSummary[d.metric_type]) {
-                      metricSummary[d.metric_type] = { target: 0, actual: 0 };
-                    }
-                    metricSummary[d.metric_type].target += Number(d.target_value) || 0;
-                    metricSummary[d.metric_type].actual += Number(d.actual_value) || 0;
+                  if (!metricSummary[d.metric_type]) {
+                    metricSummary[d.metric_type] = { target: 0, actual: 0 };
                   }
+                  metricSummary[d.metric_type].target += Number(d.target_value) || 0;
+                  metricSummary[d.metric_type].actual += Number(d.actual_value) || 0;
                 });
                 
                 return (
@@ -350,7 +316,7 @@ export default function DashboardPage() {
                         {zone}
                       </CardTitle>
                       <CardDescription>
-                        新医院开发：各大区之和；其他：负责人个人业绩
+                        区域负责人业绩数据
                       </CardDescription>
                     </CardHeader>
                     <CardContent>
