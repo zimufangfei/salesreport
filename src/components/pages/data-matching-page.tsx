@@ -472,6 +472,14 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                 </Button>
               </div>
               
+              {/* 列标题 */}
+              <div className="flex items-center gap-2 px-3 mb-2">
+                <div className="w-32 text-sm font-medium text-gray-500">数据库字段</div>
+                <div className="w-20"></div>
+                <div className="flex-1 text-sm font-medium text-gray-500">表格字段 / 手动输入</div>
+                <div className="w-8"></div>
+              </div>
+              
               <div className="space-y-3">
                 {indexMappings.map((mapping, idx) => (
                   <div key={idx} className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg">
@@ -493,58 +501,58 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                     </Select>
                     
                     {/* 固定文字 */}
-                    <span className="text-gray-600 whitespace-nowrap">的值设为</span>
-                    
-                    {/* 值来源类型选择：字段/值 */}
-                    <Select
-                      value={mapping.isManualInput ? 'value' : 'field'}
-                      onValueChange={(value) => {
-                        if (value === 'value') {
-                          setIndexMappings(prev => prev.map((m, i) => 
-                            i === idx ? { ...m, isManualInput: true, uploadField: '' } : m
-                          ));
-                        } else {
-                          setIndexMappings(prev => prev.map((m, i) => 
-                            i === idx ? { ...m, isManualInput: false, uploadField: '' } : m
-                          ));
-                        }
-                      }}
-                    >
-                      <SelectTrigger className="w-20">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="field">字段</SelectItem>
-                        <SelectItem value="value">值</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <span className="text-gray-600 whitespace-nowrap text-sm">的值匹配</span>
                     
                     {/* 右侧：根据类型显示下拉框或输入框 */}
                     {mapping.isManualInput ? (
-                      <Input
-                        value={mapping.manualValue}
-                        onChange={(e) => setIndexMappings(prev => prev.map((m, i) => 
-                          i === idx ? { ...m, manualValue: e.target.value } : m
-                        ))}
-                        placeholder="输入固定值"
-                        className="flex-1"
-                      />
-                    ) : (
-                      <Select
-                        value={mapping.uploadField}
-                        onValueChange={(value) => updateIndexMapping(idx, 'uploadField', value)}
-                      >
-                        <SelectTrigger className="flex-1">
-                          <SelectValue placeholder="选择上传字段" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {uploadFields.map(field => (
-                            <SelectItem key={field} value={field}>
-                              {field}
-                            </SelectItem>
+                      <div className="flex-1 flex items-center gap-2">
+                        <Input
+                          value={mapping.manualValue}
+                          onChange={(e) => setIndexMappings(prev => prev.map((m, i) => 
+                            i === idx ? { ...m, manualValue: e.target.value } : m
                           ))}
-                        </SelectContent>
-                      </Select>
+                          placeholder="输入固定值"
+                          className="flex-1"
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setIndexMappings(prev => prev.map((m, i) => 
+                            i === idx ? { ...m, isManualInput: false, manualValue: '' } : m
+                          ))}
+                          className="text-xs px-2"
+                        >
+                          切换字段
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex-1 flex items-center gap-2">
+                        <Select
+                          value={mapping.uploadField}
+                          onValueChange={(value) => updateIndexMapping(idx, 'uploadField', value)}
+                        >
+                          <SelectTrigger className="flex-1">
+                            <SelectValue placeholder="选择表格字段" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {uploadFields.map(field => (
+                              <SelectItem key={field} value={field}>
+                                {field}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setIndexMappings(prev => prev.map((m, i) => 
+                            i === idx ? { ...m, isManualInput: true, uploadField: '' } : m
+                          ))}
+                          className="text-xs px-2"
+                        >
+                          手动输入
+                        </Button>
+                      </div>
                     )}
                     
                     {/* 删除按钮 */}
