@@ -54,6 +54,7 @@ export default function PerformancePage() {
   const [quarter, setQuarter] = useState<number | null>(prevQuarter.quarter); // 默认上一季度
   const [loading, setLoading] = useState(true);
   const [salesData, setSalesData] = useState<SalesDataItem[]>([]);
+  const [yearlyData, setYearlyData] = useState<SalesDataItem[]>([]); // 全年数据
   const [activeTab, setActiveTab] = useState<TabType>('china');
 
   const metrics: MetricType[] = ['hospital_implant', 'channel_sales', 'new_hospital'];
@@ -101,6 +102,21 @@ export default function PerformancePage() {
     fetchData();
   }, [year, quarter]);
 
+  // 获取全年数据（用于年度目标达成进度）
+  useEffect(() => {
+    if (!year) return;
+    const fetchYearlyData = async () => {
+      try {
+        const res = await fetch(`/api/sales/data?year=${year}`);
+        const data = await res.json();
+        setYearlyData(data.data || []);
+      } catch (error) {
+        console.error('获取全年数据失败:', error);
+      }
+    };
+    fetchYearlyData();
+  }, [year]);
+
   // 聚合计算中国区数据
   // 新医院开发：取各大区经理业绩之和
   // 其他指标：取 region='南中国区'/'北中国区' 的数据之和
@@ -129,6 +145,38 @@ export default function PerformancePage() {
     
     return result;
   }, [salesData]);
+
+  // 计算各大区年度目标达成进度
+  const regionYearlyProgress = useMemo(() => {
+    const result: Record<MetricType, Record<string, { target: number; actual: number; rate: number }>> = {
+      hospital_implant: {},
+      channel_sales: {},
+      new_hospital: {},
+    };
+    
+    // 只取大区经理的全年数据
+    yearlyData
+      .filter(d => d.position_type === '大区经理')
+      .forEach(d => {
+        const region = d.region || '未知';
+        const metric = d.metric_type as MetricType;
+        if (!result[metric][region]) {
+          result[metric][region] = { target: 0, actual: 0, rate: 0 };
+        }
+        result[metric][region].target += Number(d.target_value) || 0;
+        result[metric][region].actual += Number(d.actual_value) || 0;
+      });
+    
+    // 计算达成率
+    Object.keys(result).forEach(metric => {
+      Object.keys(result[metric as MetricType]).forEach(region => {
+        const r = result[metric as MetricType][region];
+        r.rate = r.target > 0 ? r.actual / r.target : 0;
+      });
+    });
+    
+    return result;
+  }, [yearlyData]);
 
   // 聚合计算南北中国区数据
   // 新医院开发：取该区域内各大区经理数据之和
@@ -506,6 +554,41 @@ export default function PerformancePage() {
 
           {/* 大区 */}
           <TabsContent value="region" className="space-y-4">
+            {/* 大区年度目标达成进度 */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg">年度目标达成进度</CardTitle>
+                <CardDescription>各大区年度累计业绩占年度目标的比例</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {metrics.map(metric => (
+                    <div key={metric} className="space-y-3">
+                      <h4 className="font-medium text-sm">{MetricTypeLabels[metric]}</h4>
+                      <div className="space-y-2">
+                        {Object.entries(regionYearlyProgress[metric])
+                          .sort((a, b) => b[1].rate - a[1].rate)
+                          .map(([region, data]) => (
+                            <div key={region} className="space-y-1">
+                              <div className="flex justify-between text-xs">
+                                <span>{region}</span>
+                                <span className={data.rate >= 1 ? 'text-green-600 font-medium' : data.rate >= 0.8 ? 'text-yellow-600' : 'text-red-600'}>
+                                  {formatRate(data.rate)} ({formatNumber(data.actual)}/{formatNumber(data.target)})
+                                </span>
+                              </div>
+                              <Progress 
+                                value={Math.min(data.rate * 100, 100)} 
+                                className={`h-2 ${data.rate >= 1 ? '[&>div]:bg-green-500' : data.rate >= 0.8 ? '[&>div]:bg-yellow-500' : '[&>div]:bg-red-500'}`}
+                              />
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
             {metrics.map(metric => {
               const chartData = prepareChartData(regionData, metric);
               return (

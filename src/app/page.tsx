@@ -155,35 +155,57 @@ export default function DashboardPage() {
     channel_sales: prepareMapData('channel_sales'),
   };
 
-  // 计算年度目标达成进度（各大区）
-  const calculateYearlyProgress = (metricType: MetricType) => {
-    const regionProgress: Record<string, { target: number; actual: number; rate: number }> = {};
+  // 计算年度目标达成进度（中国区、南中国区、北中国区）
+  const calculateYearlyProgressByZone = (metricType: MetricType) => {
+    const result: Record<string, { target: number; actual: number; rate: number }> = {
+      '中国区': { target: 0, actual: 0, rate: 0 },
+      '南中国区': { target: 0, actual: 0, rate: 0 },
+      '北中国区': { target: 0, actual: 0, rate: 0 },
+    };
     
-    // 只取大区经理的全年数据
-    yearlyData
-      .filter(d => d.position_type === '大区经理' && d.metric_type === metricType)
-      .forEach(d => {
-        const region = d.region || '未知';
-        if (!regionProgress[region]) {
-          regionProgress[region] = { target: 0, actual: 0, rate: 0 };
-        }
-        regionProgress[region].target += Number(d.target_value) || 0;
-        regionProgress[region].actual += Number(d.actual_value) || 0;
-      });
+    if (metricType === 'new_hospital') {
+      // 新医院开发：大区经理之和
+      yearlyData
+        .filter(d => d.position_type === '大区经理' && d.metric_type === metricType)
+        .forEach(d => {
+          const zone = d.china_zone;
+          if (zone === '南中国区' || zone === '北中国区') {
+            result[zone].target += Number(d.target_value) || 0;
+            result[zone].actual += Number(d.actual_value) || 0;
+          }
+        });
+      // 中国区 = 南北中国区之和
+      result['中国区'].target = result['南中国区'].target + result['北中国区'].target;
+      result['中国区'].actual = result['南中国区'].actual + result['北中国区'].actual;
+    } else {
+      // 医院植入量、渠道销售：region='南中国区'/'北中国区' 的数据
+      yearlyData
+        .filter(d => d.metric_type === metricType && (d.region === '南中国区' || d.region === '北中国区'))
+        .forEach(d => {
+          const zone = d.region as string;
+          if (zone === '南中国区' || zone === '北中国区') {
+            result[zone].target += Number(d.target_value) || 0;
+            result[zone].actual += Number(d.actual_value) || 0;
+          }
+        });
+      // 中国区 = 南北中国区之和
+      result['中国区'].target = result['南中国区'].target + result['北中国区'].target;
+      result['中国区'].actual = result['南中国区'].actual + result['北中国区'].actual;
+    }
     
     // 计算达成率
-    Object.keys(regionProgress).forEach(region => {
-      const r = regionProgress[region];
+    Object.keys(result).forEach(zone => {
+      const r = result[zone];
       r.rate = r.target > 0 ? r.actual / r.target : 0;
     });
     
-    return regionProgress;
+    return result;
   };
 
   const yearlyProgress = {
-    hospital_implant: calculateYearlyProgress('hospital_implant'),
-    new_hospital: calculateYearlyProgress('new_hospital'),
-    channel_sales: calculateYearlyProgress('channel_sales'),
+    hospital_implant: calculateYearlyProgressByZone('hospital_implant'),
+    new_hospital: calculateYearlyProgressByZone('new_hospital'),
+    channel_sales: calculateYearlyProgressByZone('channel_sales'),
   };
 
   // 计算汇总 - 从所有数据聚合
@@ -269,7 +291,7 @@ export default function DashboardPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-lg">年度目标达成进度</CardTitle>
-            <CardDescription>各区域年度累计业绩占年度目标的比例</CardDescription>
+            <CardDescription>中国区及南北中国区年度累计业绩占年度目标的比例</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -277,22 +299,25 @@ export default function DashboardPage() {
               <div className="space-y-3">
                 <h4 className="font-medium text-sm text-blue-600">医院植入量</h4>
                 <div className="space-y-2">
-                  {Object.entries(yearlyProgress.hospital_implant)
-                    .sort((a, b) => b[1].rate - a[1].rate)
-                    .map(([region, data]) => (
-                    <div key={region} className="space-y-1">
-                      <div className="flex justify-between text-xs">
-                        <span>{region}</span>
-                        <span className={data.rate >= 1 ? 'text-green-600 font-medium' : data.rate >= 0.8 ? 'text-yellow-600' : 'text-red-600'}>
-                          {formatRate(data.rate)} ({formatNumber(data.actual)}/{formatNumber(data.target)})
-                        </span>
+                  {['中国区', '南中国区', '北中国区'].map((zone) => {
+                    const data = yearlyProgress.hospital_implant[zone];
+                    if (!data) return null;
+                    const isChina = zone === '中国区';
+                    return (
+                      <div key={zone} className={`space-y-1 ${isChina ? 'bg-blue-50 p-2 rounded-lg' : ''}`}>
+                        <div className="flex justify-between text-xs">
+                          <span className={isChina ? 'font-bold' : ''}>{zone}</span>
+                          <span className={data.rate >= 1 ? 'text-green-600 font-medium' : data.rate >= 0.8 ? 'text-yellow-600' : 'text-red-600'}>
+                            {formatRate(data.rate)} ({formatNumber(data.actual)}/{formatNumber(data.target)})
+                          </span>
+                        </div>
+                        <Progress 
+                          value={Math.min(data.rate * 100, 100)} 
+                          className={`${isChina ? 'h-3' : 'h-2'} ${data.rate >= 1 ? '[&>div]:bg-green-500' : data.rate >= 0.8 ? '[&>div]:bg-yellow-500' : '[&>div]:bg-red-500'}`}
+                        />
                       </div>
-                      <Progress 
-                        value={Math.min(data.rate * 100, 100)} 
-                        className={`h-2 ${data.rate >= 1 ? '[&>div]:bg-green-500' : data.rate >= 0.8 ? '[&>div]:bg-yellow-500' : '[&>div]:bg-red-500'}`}
-                      />
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 
@@ -300,22 +325,25 @@ export default function DashboardPage() {
               <div className="space-y-3">
                 <h4 className="font-medium text-sm text-purple-600">渠道销售</h4>
                 <div className="space-y-2">
-                  {Object.entries(yearlyProgress.channel_sales)
-                    .sort((a, b) => b[1].rate - a[1].rate)
-                    .map(([region, data]) => (
-                    <div key={region} className="space-y-1">
-                      <div className="flex justify-between text-xs">
-                        <span>{region}</span>
-                        <span className={data.rate >= 1 ? 'text-green-600 font-medium' : data.rate >= 0.8 ? 'text-yellow-600' : 'text-red-600'}>
-                          {formatRate(data.rate)} ({formatNumber(data.actual)}/{formatNumber(data.target)})
-                        </span>
+                  {['中国区', '南中国区', '北中国区'].map((zone) => {
+                    const data = yearlyProgress.channel_sales[zone];
+                    if (!data) return null;
+                    const isChina = zone === '中国区';
+                    return (
+                      <div key={zone} className={`space-y-1 ${isChina ? 'bg-purple-50 p-2 rounded-lg' : ''}`}>
+                        <div className="flex justify-between text-xs">
+                          <span className={isChina ? 'font-bold' : ''}>{zone}</span>
+                          <span className={data.rate >= 1 ? 'text-green-600 font-medium' : data.rate >= 0.8 ? 'text-yellow-600' : 'text-red-600'}>
+                            {formatRate(data.rate)} ({formatNumber(data.actual)}/{formatNumber(data.target)})
+                          </span>
+                        </div>
+                        <Progress 
+                          value={Math.min(data.rate * 100, 100)} 
+                          className={`${isChina ? 'h-3' : 'h-2'} ${data.rate >= 1 ? '[&>div]:bg-green-500' : data.rate >= 0.8 ? '[&>div]:bg-yellow-500' : '[&>div]:bg-red-500'}`}
+                        />
                       </div>
-                      <Progress 
-                        value={Math.min(data.rate * 100, 100)} 
-                        className={`h-2 ${data.rate >= 1 ? '[&>div]:bg-green-500' : data.rate >= 0.8 ? '[&>div]:bg-yellow-500' : '[&>div]:bg-red-500'}`}
-                      />
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 
@@ -323,22 +351,25 @@ export default function DashboardPage() {
               <div className="space-y-3">
                 <h4 className="font-medium text-sm text-orange-600">新医院开发</h4>
                 <div className="space-y-2">
-                  {Object.entries(yearlyProgress.new_hospital)
-                    .sort((a, b) => b[1].rate - a[1].rate)
-                    .map(([region, data]) => (
-                    <div key={region} className="space-y-1">
-                      <div className="flex justify-between text-xs">
-                        <span>{region}</span>
-                        <span className={data.rate >= 1 ? 'text-green-600 font-medium' : data.rate >= 0.8 ? 'text-yellow-600' : 'text-red-600'}>
-                          {formatRate(data.rate)} ({formatNumber(data.actual)}/{formatNumber(data.target)})
-                        </span>
+                  {['中国区', '南中国区', '北中国区'].map((zone) => {
+                    const data = yearlyProgress.new_hospital[zone];
+                    if (!data) return null;
+                    const isChina = zone === '中国区';
+                    return (
+                      <div key={zone} className={`space-y-1 ${isChina ? 'bg-orange-50 p-2 rounded-lg' : ''}`}>
+                        <div className="flex justify-between text-xs">
+                          <span className={isChina ? 'font-bold' : ''}>{zone}</span>
+                          <span className={data.rate >= 1 ? 'text-green-600 font-medium' : data.rate >= 0.8 ? 'text-yellow-600' : 'text-red-600'}>
+                            {formatRate(data.rate)} ({formatNumber(data.actual)}/{formatNumber(data.target)})
+                          </span>
+                        </div>
+                        <Progress 
+                          value={Math.min(data.rate * 100, 100)} 
+                          className={`${isChina ? 'h-3' : 'h-2'} ${data.rate >= 1 ? '[&>div]:bg-green-500' : data.rate >= 0.8 ? '[&>div]:bg-yellow-500' : '[&>div]:bg-red-500'}`}
+                        />
                       </div>
-                      <Progress 
-                        value={Math.min(data.rate * 100, 100)} 
-                        className={`h-2 ${data.rate >= 1 ? '[&>div]:bg-green-500' : data.rate >= 0.8 ? '[&>div]:bg-yellow-500' : '[&>div]:bg-red-500'}`}
-                      />
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>
