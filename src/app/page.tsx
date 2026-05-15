@@ -230,7 +230,7 @@ export default function DashboardPage() {
     <div className="container mx-auto px-4 py-6 space-y-6">
       {/* 时间选择器 */}
       <Card>
-        <CardContent className="py-4">
+        <CardContent className="py-2">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">年份:</span>

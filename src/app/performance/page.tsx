@@ -6,13 +6,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import { RefreshCw } from 'lucide-react';
 import { 
   TargetActualChart, AchievementRateChart, QuarterTrendChart, QuarterShareChart, KPICards 
 } from '@/components/charts/sales-charts';
 import { 
   MetricTypeLabels, DimensionTypeLabels,
   type MetricType, type DimensionType,
-  formatNumber, formatRate, getAchievementRating, getPreviousQuarter
+  formatNumber, formatRate, getAchievementRating, getPreviousQuarter, getCurrentQuarter
 } from '@/types/sales';
 import { Loader2 } from 'lucide-react';
 import { PageNavigation } from '@/components/ui/page-navigation';
@@ -312,7 +313,7 @@ export default function PerformancePage() {
     <div className="container mx-auto px-4 py-6">
       {/* 筛选条件 */}
       <Card className="mb-6">
-        <CardContent className="pt-6">
+        <CardContent className="pt-3">
             <div className="flex flex-wrap gap-4 items-center">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">年度：</span>
@@ -345,6 +346,19 @@ export default function PerformancePage() {
                   </SelectContent>
                 </Select>
               </div>
+
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => {
+                  const current = getCurrentQuarter();
+                  setYear(current.year);
+                  setQuarter(current.quarter);
+                }}
+              >
+                <RefreshCw className="h-4 w-4 mr-1" />
+                当前季度
+              </Button>
 
               {loading && (
                 <div className="flex items-center gap-2 text-muted-foreground">

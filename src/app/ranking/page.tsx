@@ -10,9 +10,10 @@ import { RankingChart } from '@/components/charts/sales-charts';
 import { 
   MetricTypeLabels,
   type MetricType, type DimensionType,
-  formatNumber, formatRate, getAchievementRating, getPreviousQuarter
+  formatNumber, formatRate, getAchievementRating, getPreviousQuarter, getCurrentQuarter
 } from '@/types/sales';
-import { Loader2, Trophy, Medal } from 'lucide-react';
+import { Loader2, Trophy, Medal, RefreshCw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { PageNavigation } from '@/components/ui/page-navigation';
 
 interface SalesDataItem {
@@ -251,7 +252,7 @@ export default function RankingPage() {
     <div className="container mx-auto px-4 py-6 space-y-6">
       {/* 时间选择器 */}
       <Card>
-        <CardContent className="py-4">
+        <CardContent className="py-2">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">年份:</span>
@@ -280,6 +281,19 @@ export default function RankingPage() {
                   </SelectContent>
                 </Select>
               </div>
+
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => {
+                  const current = getCurrentQuarter();
+                  setYear(current.year);
+                  setQuarter(current.quarter);
+                }}
+              >
+                <RefreshCw className="h-4 w-4 mr-1" />
+                当前季度
+              </Button>
 
               {loading && (
                 <div className="flex items-center gap-2 text-muted-foreground">
@@ -441,13 +455,4 @@ function RankingSection({
       </CardContent>
     </Card>
   );
-}
-
-// 简单的 Button 组件
-function Button({ children, variant, size, asChild, ...props }: any) {
-  if (asChild) {
-    // asChild 模式：直接返回 children，children 应该是一个可点击元素（如 Link）
-    return children;
-  }
-  return <button {...props}>{children}</button>;
 }
