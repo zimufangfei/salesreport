@@ -16,7 +16,7 @@ import { ChangePasswordDialog } from '@/components/ui/change-password-dialog';
 interface SalesRecord {
   id: number;
   year: number;
-  quarter: number;
+  quarter: string;
   metric_type: string;
   metric_name: string;
   unit: string;
@@ -25,6 +25,7 @@ interface SalesRecord {
   region: string;
   position_type: string;
   person_name: string;
+  employee_id: string | null;
   dimension_type: string;
   dimension_name: string;
   target_value: number | null;
@@ -278,11 +279,11 @@ export default function DatabasePage() {
   const exportCurrentPage = () => {
     const headers = [
       '年份', '季度', '指标类型', '指标名称', '单位', '南北中国区', '南北中国区负责人',
-      '大区', '职位类型', '姓名', '目标值', '实际值', '数据来源'
+      '大区', '职位类型', '姓名', '工号', '目标值', '实际值', '数据来源'
     ];
     const rows = data.map(d => [
       d.year, d.quarter, d.metric_type, d.metric_name, d.unit, d.china_zone, d.china_zone_leader,
-      d.region, d.position_type, d.person_name,
+      d.region, d.position_type, d.person_name, d.employee_id || '',
       d.target_value ?? '', d.actual_value ?? '', d.data_source
     ]);
     
@@ -316,11 +317,11 @@ export default function DatabasePage() {
       
       const headers = [
         '年份', '季度', '指标类型', '指标名称', '单位', '南北中国区', '南北中国区负责人',
-        '大区', '职位类型', '姓名', '目标值', '实际值', '数据来源'
+        '大区', '职位类型', '姓名', '工号', '目标值', '实际值', '数据来源'
       ];
       const rows = allData.map((d: SalesRecord) => [
         d.year, d.quarter, d.metric_type, d.metric_name, d.unit, d.china_zone, d.china_zone_leader,
-        d.region, d.position_type, d.person_name,
+        d.region, d.position_type, d.person_name, d.employee_id || '',
         d.target_value ?? '', d.actual_value ?? '', d.data_source
       ]);
       
@@ -518,6 +519,9 @@ export default function DatabasePage() {
                     <FilterSelect column="person_name" options={filterOptions.person_names} value={filters.person_name} />
                   </th>
                   <th className="px-2 py-1">
+                    <SortableHeader column="employee_id" label="工号" />
+                  </th>
+                  <th className="px-2 py-1">
                     <SortableHeader column="target_value" label="季度目标" />
                   </th>
                   <th className="px-2 py-1">
@@ -551,13 +555,14 @@ export default function DatabasePage() {
                           {(page - 1) * pageSize + index + 1}
                         </td>
                         <td className="px-2 py-2 text-xs text-slate-900">{row.year}</td>
-                        <td className="px-2 py-2 text-xs text-slate-900">Q{row.quarter}</td>
+                        <td className="px-2 py-2 text-xs text-slate-900">{row.quarter}</td>
                         <td className="px-2 py-2 text-xs text-slate-900">{row.metric_name}</td>
                         <td className="px-2 py-2 text-xs text-slate-500">{row.unit}</td>
                         <td className="px-2 py-2 text-xs text-slate-900">{row.china_zone || '-'}</td>
                         <td className="px-2 py-2 text-xs text-slate-900">{row.region || '-'}</td>
                         <td className="px-2 py-2 text-xs text-slate-500">{row.position_type || '-'}</td>
                         <td className="px-2 py-2 text-xs text-slate-900 font-medium">{row.person_name || '-'}</td>
+                        <td className="px-2 py-2 text-xs text-slate-500">{row.employee_id || '-'}</td>
                         <td className="px-2 py-2 text-xs text-slate-900 text-right font-mono">
                           {formatNumber(row.target_value)}
                         </td>
@@ -662,13 +667,13 @@ export default function DatabasePage() {
               </div>
               <div className="space-y-2">
                 <Label>季度</Label>
-                <Select value={String(editingRecord.quarter)} onValueChange={(v) => setEditingRecord({...editingRecord, quarter: Number(v)})}>
+                <Select value={editingRecord.quarter} onValueChange={(v) => setEditingRecord({...editingRecord, quarter: v})}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="1">Q1</SelectItem>
-                    <SelectItem value="2">Q2</SelectItem>
-                    <SelectItem value="3">Q3</SelectItem>
-                    <SelectItem value="4">Q4</SelectItem>
+                    <SelectItem value="Q1">Q1</SelectItem>
+                    <SelectItem value="Q2">Q2</SelectItem>
+                    <SelectItem value="Q3">Q3</SelectItem>
+                    <SelectItem value="Q4">Q4</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
