@@ -208,7 +208,7 @@ export default function DataUploadPage() {
       if (response.ok) {
         setUploadResult({ 
           success: true, 
-          message: `数据上传成功`,
+          message: `数据维护成功`,
           details: {
             inserted: result.inserted || 0,
             updated: result.updated || 0,
@@ -373,10 +373,10 @@ export default function DataUploadPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Lock className="h-5 w-5" />
-              数据上传需要密码验证
+              数据维护需要密码验证
             </CardTitle>
             <CardDescription>
-              请输入密码以访问数据上传功能
+              请输入密码以访问数据维护功能
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -415,7 +415,7 @@ export default function DataUploadPage() {
       {!showMatching && isAuthenticated && (
         <>
           <div className="flex items-center justify-between">
-            <h1 className="text-3xl font-bold">数据上传</h1>
+            <h1 className="text-3xl font-bold">数据维护</h1>
             <div className="flex gap-2">
               {lastOperation && (
                 <Button variant="outline" onClick={handleUndo} disabled={undoing}>

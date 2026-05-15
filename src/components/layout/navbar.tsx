@@ -29,7 +29,7 @@ export function Navbar() {
     { href: '/', label: '仪表盘', icon: LayoutDashboard },
     { href: '/performance', label: '业绩报表', icon: BarChart3 },
     { href: '/ranking', label: '排行榜', icon: Trophy },
-    { href: '/upload', label: '数据上传', icon: Upload },
+    { href: '/upload', label: '数据维护', icon: Upload },
     { href: '/database', label: '数据库', icon: Database },
   ];
 
