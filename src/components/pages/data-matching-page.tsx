@@ -206,6 +206,47 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
     setUpdateMappings(updateMappings.filter((_, i) => i !== index));
   };
 
+  // 执行匹配并跳转到步骤2
+  const performMatchAndGoToStep2 = () => {
+    const matched: { upload: UploadRecord; database: DatabaseRecord[] }[] = [];
+    const unmatched: UploadRecord[] = [];
+
+    uploadData.forEach(uploadRecord => {
+      // 构建匹配条件
+      const conditions: Record<string, any> = {};
+      let allConditionsMet = true;
+
+      indexMappings.forEach(({ uploadField, dbField }) => {
+        if (uploadField && dbField && uploadRecord[uploadField] !== undefined) {
+          conditions[dbField] = uploadRecord[uploadField];
+        } else {
+          allConditionsMet = false;
+        }
+      });
+
+      if (!allConditionsMet || Object.keys(conditions).length === 0) {
+        unmatched.push(uploadRecord);
+        return;
+      }
+
+      // 在数据库中查找匹配记录
+      const matchingRecords = databaseRecords.filter(dbRecord => {
+        return Object.entries(conditions).every(([key, value]) => {
+          return dbRecord[key] == value;
+        });
+      });
+
+      if (matchingRecords.length > 0) {
+        matched.push({ upload: uploadRecord, database: matchingRecords });
+      } else {
+        unmatched.push(uploadRecord);
+      }
+    });
+
+    setMatchResults({ matched, unmatched });
+    setStep(2);
+  };
+
   // 执行匹配
   const performMatch = () => {
     const matched: { upload: UploadRecord; database: DatabaseRecord[] }[] = [];
@@ -456,10 +497,10 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                 返回
               </Button>
               <Button 
-                onClick={() => setStep(2)}
-                disabled={indexMappings.length === 0 || indexMappings.some(m => !m.uploadField || !m.dbField)}
+                onClick={performMatchAndGoToStep2}
+                disabled={indexMappings.length === 0 || indexMappings.some(m => !m.uploadField || !m.dbField) || isLoading}
               >
-                下一步
+                {isLoading ? '匹配中...' : '下一步'}
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </div>
@@ -477,6 +518,65 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
+            {/* 匹配结果统计 */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="border rounded-lg p-4 bg-green-50">
+                <div className="flex items-center gap-2 text-green-600 mb-2">
+                  <CheckCircle2 className="w-5 h-5" />
+                  <span className="font-medium">匹配成功</span>
+                </div>
+                <div className="text-2xl font-bold text-green-700">
+                  {matchResults.matched.length} 条记录
+                </div>
+                <div className="text-sm text-green-600 mt-1">
+                  共找到 {matchResults.matched.reduce((sum, m) => sum + m.database.length, 0)} 条数据库记录
+                </div>
+              </div>
+              <div className="border rounded-lg p-4 bg-orange-50">
+                <div className="flex items-center gap-2 text-orange-600 mb-2">
+                  <AlertCircle className="w-5 h-5" />
+                  <span className="font-medium">未匹配</span>
+                </div>
+                <div className="text-2xl font-bold text-orange-700">
+                  {matchResults.unmatched.length} 条记录
+                </div>
+                {mode === 'upsert' && (
+                  <div className="text-sm text-orange-600 mt-1">
+                    将作为新记录插入数据库
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* 匹配记录预览 */}
+            {matchResults.matched.length > 0 && (
+              <div className="space-y-2">
+                <Label className="text-base font-medium">匹配记录预览（前5条）</Label>
+                <div className="border rounded-lg max-h-60 overflow-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        {indexMappings.map((m, idx) => (
+                          <TableHead key={idx}>{m.uploadField}</TableHead>
+                        ))}
+                        <TableHead>匹配数量</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {matchResults.matched.slice(0, 5).map((item, idx) => (
+                        <TableRow key={idx}>
+                          {indexMappings.map((m, i) => (
+                            <TableCell key={i}>{item.upload[m.uploadField]}</TableCell>
+                          ))}
+                          <TableCell>{item.database.length}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            )}
+
             <Alert>
               <Info className="h-4 w-4" />
               <AlertDescription>
@@ -572,10 +672,10 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                 上一步
               </Button>
               <Button 
-                onClick={performMatch}
-                disabled={updateMappings.length === 0 || updateMappings.every(m => !m.uploadField) || isLoading}
+                onClick={() => setStep(3)}
+                disabled={updateMappings.length === 0 || updateMappings.every(m => !m.uploadField)}
               >
-                {isLoading ? '匹配中...' : '执行匹配'}
+                下一步
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </div>
@@ -593,62 +693,59 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* 匹配结果统计 */}
+            {/* 操作汇总 */}
             <div className="grid grid-cols-2 gap-4">
-              <div className="border rounded-lg p-4">
-                <div className="flex items-center gap-2 text-green-600 mb-2">
-                  <CheckCircle2 className="w-5 h-5" />
-                  <span className="font-medium">匹配成功</span>
+              <div className="border rounded-lg p-4 bg-blue-50">
+                <div className="flex items-center gap-2 text-blue-600 mb-2">
+                  <RefreshCw className="w-5 h-5" />
+                  <span className="font-medium">将要更新</span>
                 </div>
-                <div className="text-3xl font-bold">{matchResults.matched.length}</div>
-                <div className="text-sm text-gray-500">条记录将被更新</div>
-              </div>
-              <div className="border rounded-lg p-4">
-                <div className="flex items-center gap-2 text-orange-600 mb-2">
-                  <AlertCircle className="w-5 h-5" />
-                  <span className="font-medium">未匹配</span>
+                <div className="text-2xl font-bold text-blue-700">
+                  {matchResults.matched.reduce((sum, m) => sum + m.database.length, 0)} 条记录
                 </div>
-                <div className="text-3xl font-bold">{matchResults.unmatched.length}</div>
-                <div className="text-sm text-gray-500">
-                  {mode === 'upsert' ? '条记录将被新增' : '条记录将被跳过'}
+                <div className="text-sm text-blue-600 mt-1">
+                  来自 {matchResults.matched.length} 条上传数据
                 </div>
               </div>
+              {mode === 'upsert' && (
+                <div className="border rounded-lg p-4 bg-green-50">
+                  <div className="flex items-center gap-2 text-green-600 mb-2">
+                    <CheckCircle2 className="w-5 h-5" />
+                    <span className="font-medium">将要新增</span>
+                  </div>
+                  <div className="text-2xl font-bold text-green-700">
+                    {matchResults.unmatched.length} 条记录
+                  </div>
+                  <div className="text-sm text-green-600 mt-1">
+                    未匹配的上传数据
+                  </div>
+                </div>
+              )}
+              {mode === 'update' && (
+                <div className="border rounded-lg p-4 bg-gray-50">
+                  <div className="flex items-center gap-2 text-gray-600 mb-2">
+                    <AlertCircle className="w-5 h-5" />
+                    <span className="font-medium">将被跳过</span>
+                  </div>
+                  <div className="text-2xl font-bold text-gray-700">
+                    {matchResults.unmatched.length} 条记录
+                  </div>
+                  <div className="text-sm text-gray-600 mt-1">
+                    未匹配的上传数据
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* 匹配详情表格 */}
+            {/* 更新字段预览 */}
             <div className="space-y-2">
-              <Label className="text-base font-medium">匹配详情预览（前10条）</Label>
-              <div className="border rounded-lg max-h-80 overflow-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>上传数据</TableHead>
-                      <TableHead>匹配的数据库记录</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {matchResults.matched.slice(0, 10).map((item, idx) => (
-                      <TableRow key={idx}>
-                        <TableCell className="max-w-xs">
-                          <div className="text-xs space-y-1">
-                            {Object.entries(item.upload).slice(0, 4).map(([k, v]) => (
-                              <div key={k}>{k}: {String(v)}</div>
-                            ))}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="text-xs space-y-1">
-                            {item.database.map((db, i) => (
-                              <div key={i} className="text-green-600">
-                                ID: {db.id} | {db.year}Q{db.quarter} | {db.person_name}
-                              </div>
-                            ))}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+              <Label className="text-base font-medium">更新字段</Label>
+              <div className="flex flex-wrap gap-2">
+                {updateMappings.filter(m => m.uploadField && m.dbField).map((m, idx) => (
+                  <span key={idx} className="px-3 py-1 bg-gray-100 rounded-full text-sm">
+                    {m.uploadField} → {DATABASE_FIELDS.find(f => f.key === m.dbField)?.label || m.dbField}
+                  </span>
+                ))}
               </div>
             </div>
 
@@ -658,13 +755,13 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
               <AlertDescription>
                 {mode === 'update' ? (
                   <span>
-                    将更新 <strong>{matchResults.matched.length}</strong> 条记录，
-                    跳过 <strong>{matchResults.unmatched.length}</strong> 条未匹配的记录。
+                    将更新 <strong>{matchResults.matched.reduce((sum, m) => sum + m.database.length, 0)}</strong> 条数据库记录，
+                    跳过 <strong>{matchResults.unmatched.length}</strong> 条未匹配的上传数据。
                   </span>
                 ) : (
                   <span>
-                    将更新 <strong>{matchResults.matched.length}</strong> 条记录，
-                    新增 <strong>{matchResults.unmatched.length}</strong> 条未匹配的记录。
+                    将更新 <strong>{matchResults.matched.reduce((sum, m) => sum + m.database.length, 0)}</strong> 条数据库记录，
+                    新增 <strong>{matchResults.unmatched.length}</strong> 条新记录。
                   </span>
                 )}
               </AlertDescription>
