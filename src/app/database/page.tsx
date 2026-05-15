@@ -46,8 +46,28 @@ export default function DatabasePage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
-  const [currentPassword, setCurrentPassword] = useState('226230');
+  
+  // 从 localStorage 读取密码，如果没有则使用默认密码
+  const getStoredPassword = () => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('database_password');
+      return stored || '226230';
+    }
+    return '226230';
+  };
+  
+  const [currentPassword, setCurrentPassword] = useState(getStoredPassword);
   const [showChangePassword, setShowChangePassword] = useState(false);
+  
+  // 修改密码处理函数
+  const handleChangePassword = (oldPassword: string, newPassword: string): boolean => {
+    if (oldPassword !== currentPassword) {
+      return false;
+    }
+    setCurrentPassword(newPassword);
+    localStorage.setItem('database_password', newPassword);
+    return true;
+  };
   
   const [data, setData] = useState<SalesRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -98,16 +118,6 @@ export default function DatabasePage() {
     } else {
       setPasswordError('密码错误，请重新输入');
     }
-  };
-
-  // 修改密码处理
-  const handleChangePassword = (oldPassword: string, newPassword: string) => {
-    if (oldPassword === currentPassword) {
-      setCurrentPassword(newPassword);
-      setShowChangePassword(false);
-      return true;
-    }
-    return false;
   };
 
   // 获取筛选选项
