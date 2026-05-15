@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Database, RefreshCw, Download, ChevronLeft, ChevronRight, Filter, X } from 'lucide-react';
 import { formatNumber } from '@/lib/utils';
+import { PageNavigation } from '@/components/ui/page-navigation';
 
 interface SalesRecord {
   id: number;
@@ -394,6 +395,7 @@ export default function DatabasePage() {
           </div>
         </CardContent>
       </Card>
+      <PageNavigation />
     </div>
   );
 }

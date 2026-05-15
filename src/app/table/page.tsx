@@ -13,6 +13,7 @@ import {
   formatNumber, formatRate, getAchievementRating, getPreviousQuarter
 } from '@/types/sales';
 import { Loader2, Search, Download, ChevronLeft, ChevronRight } from 'lucide-react';
+import { PageNavigation } from '@/components/ui/page-navigation';
 
 interface SalesDataItem {
   id: number;
@@ -324,6 +325,7 @@ export default function DataTablePage() {
             )}
           </CardContent>
         </Card>
+      <PageNavigation />
     </div>
   );
 }

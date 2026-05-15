@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Fragment } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -13,6 +13,7 @@ import {
   formatNumber, formatRate, getAchievementRating, getPreviousQuarter
 } from '@/types/sales';
 import { Loader2, Trophy, Medal } from 'lucide-react';
+import { PageNavigation } from '@/components/ui/page-navigation';
 
 interface SalesDataItem {
   id: number;
@@ -373,6 +374,7 @@ export default function RankingPage() {
             />
           </TabsContent>
         </Tabs>
+      <PageNavigation />
     </div>
   );
 }

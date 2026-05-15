@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, Trash2, Eye, Lock } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import { PageNavigation } from '@/components/ui/page-navigation';
 
 interface ParsedRecord {
   year: number;
@@ -654,6 +655,7 @@ export default function DataUploadPage() {
       )}
         </>
       )}
+      <PageNavigation />
     </div>
   );
 }

@@ -16,6 +16,7 @@ import {
 } from '@/types/sales';
 import { PROVINCE_TO_CHINA_ZONE, PROVINCE_TO_REGION, CHINA_ZONES, REGIONS } from '@/lib/constants/regions';
 import { RefreshCw, Loader2 } from 'lucide-react';
+import { PageNavigation } from '@/components/ui/page-navigation';
 
 interface SalesDataItem {
   id: number;
@@ -538,6 +539,7 @@ export default function DashboardPage() {
             </div>
           </CardContent>
         </Card>
+      <PageNavigation />
     </div>
   );
 }

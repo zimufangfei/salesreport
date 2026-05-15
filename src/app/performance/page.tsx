@@ -15,6 +15,7 @@ import {
   formatNumber, formatRate, getAchievementRating, getPreviousQuarter
 } from '@/types/sales';
 import { Loader2 } from 'lucide-react';
+import { PageNavigation } from '@/components/ui/page-navigation';
 import {
   BarChart,
   Bar,
@@ -644,6 +645,7 @@ export default function PerformancePage() {
             })}
           </TabsContent>
         </Tabs>
+      <PageNavigation />
     </div>
   );
 }
