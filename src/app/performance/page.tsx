@@ -131,63 +131,71 @@ export default function PerformancePage() {
   }, [salesData]);
 
   // 聚合计算南北中国区数据
+  // 新医院开发：取该区域内各大区经理数据之和
+  // 其他指标：取高级大区经理的数据
   const chinaZoneData = useMemo(() => {
-    const result: Record<string, Record<MetricType, { target: number; actual: number }>> = {};
+    const result: Record<string, Record<MetricType, { target: number; actual: number }>> = {
+      '北中国区': { channel_sales: { target: 0, actual: 0 }, new_hospital: { target: 0, actual: 0 }, hospital_implant: { target: 0, actual: 0 } },
+      '南中国区': { channel_sales: { target: 0, actual: 0 }, new_hospital: { target: 0, actual: 0 }, hospital_implant: { target: 0, actual: 0 } },
+    };
     
-    salesData.forEach(item => {
-      const zone = item.china_zone || '未知';
-      if (!result[zone]) {
-        result[zone] = {
-          channel_sales: { target: 0, actual: 0 },
-          new_hospital: { target: 0, actual: 0 },
-          hospital_implant: { target: 0, actual: 0 },
-        };
-      }
-      result[zone][item.metric_type].target += Number(item.target_value) || 0;
-      result[zone][item.metric_type].actual += Number(item.actual_value) || 0;
-    });
+    // 医院植入量和渠道销售：取高级大区经理的数据
+    salesData
+      .filter(item => item.position_type === '高级大区经理' && item.metric_type !== 'new_hospital' && item.region)
+      .forEach(item => {
+        const zone = item.region!; // 南中国区或北中国区
+        if (result[zone]) {
+          result[zone][item.metric_type].target += Number(item.target_value) || 0;
+          result[zone][item.metric_type].actual += Number(item.actual_value) || 0;
+        }
+      });
+    
+    // 新医院开发：取各大区经理数据之和
+    salesData
+      .filter(item => item.position_type === '大区经理' && item.metric_type === 'new_hospital' && item.china_zone)
+      .forEach(item => {
+        const zone = item.china_zone!; // 南中国区或北中国区
+        if (result[zone]) {
+          result[zone].new_hospital.target += Number(item.target_value) || 0;
+          result[zone].new_hospital.actual += Number(item.actual_value) || 0;
+        }
+      });
     
     return result;
   }, [salesData]);
 
-  // 聚合计算大区数据
+  // 聚合计算大区数据（只取大区经理的数据）
   const regionData = useMemo(() => {
     const result: Record<string, Record<MetricType, { target: number; actual: number }>> = {};
     
-    // 过滤掉南中国区和北中国区（它们在南北中国区选项卡中展示）
-    const excludedRegions = ['南中国区', '北中国区'];
-    
-    salesData.forEach(item => {
-      const region = item.region || item.dimension_name;
-      // 跳过南中国区和北中国区
-      if (excludedRegions.includes(region)) return;
-      
-      if (!result[region]) {
-        result[region] = {
-          channel_sales: { target: 0, actual: 0 },
-          new_hospital: { target: 0, actual: 0 },
-          hospital_implant: { target: 0, actual: 0 },
-        };
-      }
-      result[region][item.metric_type].target += Number(item.target_value) || 0;
-      result[region][item.metric_type].actual += Number(item.actual_value) || 0;
-    });
+    // 只取大区经理的数据
+    salesData
+      .filter(item => item.position_type === '大区经理' && item.region)
+      .forEach(item => {
+        const region = item.region!;
+        if (!result[region]) {
+          result[region] = {
+            channel_sales: { target: 0, actual: 0 },
+            new_hospital: { target: 0, actual: 0 },
+            hospital_implant: { target: 0, actual: 0 },
+          };
+        }
+        result[region][item.metric_type].target += Number(item.target_value) || 0;
+        result[region][item.metric_type].actual += Number(item.actual_value) || 0;
+      });
     
     return result;
   }, [salesData]);
 
-  // 个人数据（排除南北中国区负责人、大区经理、名字空缺）
+  // 个人数据（只取省区经理和销售代表的数据）
   const personData = useMemo(() => {
     const result: Record<string, Record<MetricType, { target: number; actual: number }>> = {};
     
     salesData.filter(d => 
-      (d.dimension_type === 'person' || d.dimension_type === 'province') && // 包含person和province类型
-      d.person_name && d.person_name.trim() !== '' && d.person_name !== '空缺' && // 排除名字空缺
-      d.position_type !== '高级大区经理' && // 排除南北中国区负责人
-      d.position_type !== '大区经理' // 排除大区经理
+      d.position_type === '省区经理' || d.position_type === '销售代表' // 只取省区经理和销售代表
     ).forEach(item => {
-      const name = item.person_name || item.dimension_name;
-      if (!name || name.trim() === '' || name === '空缺') return; // 再次确保名字不为空且不是"空缺"
+      const name = item.person_name;
+      if (!name || name.trim() === '' || name === '空缺') return; // 排除名字空缺
       if (!result[name]) {
         result[name] = {
           channel_sales: { target: 0, actual: 0 },

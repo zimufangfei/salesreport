@@ -227,14 +227,24 @@ export default function DashboardPage() {
           // 计算中国区汇总：南北中国区之和（取 position_type='高级大区经理' 的数据）
           const chinaSummary: Record<string, { target: number; actual: number }> = {};
           
-          // 取南北中国区负责人的数据
+          // 医院植入量和渠道销售：取南北中国区负责人的数据
           const zoneLeaders = salesData.filter(d => d.position_type === '高级大区经理');
           zoneLeaders.forEach(d => {
-            if (!chinaSummary[d.metric_type]) {
-              chinaSummary[d.metric_type] = { target: 0, actual: 0 };
+            if (d.metric_type !== 'new_hospital') { // 新医院开发单独处理
+              if (!chinaSummary[d.metric_type]) {
+                chinaSummary[d.metric_type] = { target: 0, actual: 0 };
+              }
+              chinaSummary[d.metric_type].target += Number(d.target_value) || 0;
+              chinaSummary[d.metric_type].actual += Number(d.actual_value) || 0;
             }
-            chinaSummary[d.metric_type].target += Number(d.target_value) || 0;
-            chinaSummary[d.metric_type].actual += Number(d.actual_value) || 0;
+          });
+          
+          // 新医院开发：取各大区经理数据之和
+          const regionManagers = salesData.filter(d => d.position_type === '大区经理' && d.metric_type === 'new_hospital');
+          chinaSummary['new_hospital'] = { target: 0, actual: 0 };
+          regionManagers.forEach(d => {
+            chinaSummary['new_hospital'].target += Number(d.target_value) || 0;
+            chinaSummary['new_hospital'].actual += Number(d.actual_value) || 0;
           });
           
           return (
@@ -298,11 +308,25 @@ export default function DashboardPage() {
                 // 按指标聚合
                 const metricSummary: Record<string, { target: number; actual: number }> = {};
                 leaderData.forEach(d => {
-                  if (!metricSummary[d.metric_type]) {
-                    metricSummary[d.metric_type] = { target: 0, actual: 0 };
+                  if (d.metric_type !== 'new_hospital') { // 新医院开发单独处理
+                    if (!metricSummary[d.metric_type]) {
+                      metricSummary[d.metric_type] = { target: 0, actual: 0 };
+                    }
+                    metricSummary[d.metric_type].target += Number(d.target_value) || 0;
+                    metricSummary[d.metric_type].actual += Number(d.actual_value) || 0;
                   }
-                  metricSummary[d.metric_type].target += Number(d.target_value) || 0;
-                  metricSummary[d.metric_type].actual += Number(d.actual_value) || 0;
+                });
+                
+                // 新医院开发：取该区域内各大区经理数据之和
+                const zoneRegions = salesData.filter(d => 
+                  d.position_type === '大区经理' && 
+                  d.metric_type === 'new_hospital' && 
+                  d.china_zone === zone
+                );
+                metricSummary['new_hospital'] = { target: 0, actual: 0 };
+                zoneRegions.forEach(d => {
+                  metricSummary['new_hospital'].target += Number(d.target_value) || 0;
+                  metricSummary['new_hospital'].actual += Number(d.actual_value) || 0;
                 });
                 
                 return (

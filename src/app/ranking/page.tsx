@@ -24,6 +24,7 @@ interface SalesDataItem {
   position_type?: string;
   person_name?: string;
   region?: string;
+  china_zone?: string;
   target_value: number;
   actual_value: number;
 }
@@ -178,32 +179,57 @@ export default function RankingPage() {
     }));
   };
 
-  // 计算南北中国区排名（使用 position_type='高级大区经理'）
+  // 计算南北中国区排名
+  // 新医院开发：取该区域内各大区经理数据之和
+  // 其他指标：取高级大区经理的数据
   const calculateChinaZoneRanking = (
     metricType: MetricType,
     sortBy: 'achievement' | 'actual'
   ) => {
-    // 过滤南北中国区负责人（高级大区经理）
-    const data = salesData.filter(d => 
-      d.metric_type === metricType && 
-      d.position_type === '高级大区经理'
-    );
+    const result: { name: string; target: number; actual: number; rate: number }[] = [];
+    
+    if (metricType === 'new_hospital') {
+      // 新医院开发：取各大区经理数据之和
+      const zones = ['北中国区', '南中国区'];
+      zones.forEach(zone => {
+        const zoneData = salesData.filter(d => 
+          d.metric_type === 'new_hospital' && 
+          d.position_type === '大区经理' &&
+          d.china_zone === zone
+        );
+        const target = zoneData.reduce((sum, d) => sum + Number(d.target_value), 0);
+        const actual = zoneData.reduce((sum, d) => sum + Number(d.actual_value), 0);
+        result.push({
+          name: zone,
+          target,
+          actual,
+          rate: target > 0 ? actual / target : 0,
+        });
+      });
+    } else {
+      // 其他指标：取高级大区经理的数据
+      const data = salesData.filter(d => 
+        d.metric_type === metricType && 
+        d.position_type === '高级大区经理'
+      );
+      data.forEach(d => {
+        result.push({
+          name: d.region || '',
+          target: Number(d.target_value),
+          actual: Number(d.actual_value),
+          rate: Number(d.target_value) > 0 ? Number(d.actual_value) / Number(d.target_value) : 0,
+        });
+      });
+    }
 
-    const ranked = data.map(d => ({
-      name: d.region || d.person_name || '', // 使用 region 显示南北中国区名称
-      target: Number(d.target_value),
-      actual: Number(d.actual_value),
-      rate: Number(d.target_value) > 0 ? Number(d.actual_value) / Number(d.target_value) : 0,
-    }));
-
-    ranked.sort((a, b) => {
+    result.sort((a, b) => {
       if (sortBy === 'achievement') {
         return b.rate - a.rate;
       }
       return b.actual - a.actual;
     });
 
-    return ranked.map((item, index) => ({
+    return result.map((item, index) => ({
       ...item,
       rank: index + 1,
     }));
