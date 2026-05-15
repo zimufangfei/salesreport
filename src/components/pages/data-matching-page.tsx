@@ -744,6 +744,120 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
               )}
             </div>
 
+            {/* 更新后结果预览 */}
+            <div className="space-y-4">
+              <Label className="text-base font-medium">更新后结果预览</Label>
+              
+              {/* 更新的记录 */}
+              {matchResults.matched.length > 0 && (
+                <div className="border rounded-lg overflow-hidden">
+                  <div className="bg-blue-50 px-4 py-2 border-b">
+                    <span className="font-medium text-blue-700">
+                      更新的记录 ({matchResults.matched.reduce((sum, m) => sum + m.database.length, 0)} 条)
+                    </span>
+                  </div>
+                  <div className="max-h-60 overflow-auto">
+                    <table className="w-full text-sm">
+                      <thead className="bg-gray-50 sticky top-0">
+                        <tr>
+                          <th className="px-3 py-2 text-left font-medium">索引字段</th>
+                          <th className="px-3 py-2 text-left font-medium">更新字段</th>
+                          <th className="px-3 py-2 text-left font-medium">原值</th>
+                          <th className="px-3 py-2 text-left font-medium">新值</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {matchResults.matched.slice(0, 10).flatMap((m, mIdx) =>
+                          m.database.slice(0, 3).map((dbRecord, dbIdx) => {
+                            const activeUpdates = updateMappings.filter(um => um.uploadField && um.dbField);
+                            return activeUpdates.map((um, umIdx) => {
+                              const uploadValue = m.upload[um.uploadField];
+                              const dbValue = dbRecord[um.dbField as keyof typeof dbRecord];
+                              const dbFieldLabel = DATABASE_FIELDS.find(f => f.key === um.dbField)?.label || um.dbField;
+                              const hasChange = String(uploadValue) !== String(dbValue);
+                              return (
+                                <tr key={`${mIdx}-${dbIdx}-${umIdx}`} className="border-t">
+                                  {umIdx === 0 && (
+                                    <td 
+                                      rowSpan={activeUpdates.length}
+                                      className="px-3 py-2 text-gray-600 align-top"
+                                    >
+                                      {indexMappings.filter(im => im.uploadField && im.dbField).map(im => 
+                                        `${DATABASE_FIELDS.find(f => f.key === im.dbField)?.label}: ${m.upload[im.uploadField]}`
+                                      ).join(', ')}
+                                    </td>
+                                  )}
+                                  <td className="px-3 py-2">{dbFieldLabel}</td>
+                                  <td className={`px-3 py-2 ${hasChange ? 'text-gray-500' : 'text-gray-900'}`}>
+                                    {dbValue ?? '-'}
+                                  </td>
+                                  <td className={`px-3 py-2 font-medium ${hasChange ? 'text-green-600' : 'text-gray-900'}`}>
+                                    {uploadValue ?? '-'}
+                                    {hasChange && <span className="ml-1 text-xs">(变更)</span>}
+                                  </td>
+                                </tr>
+                              );
+                            });
+                          })
+                        ).flat().slice(0, 50)}
+                      </tbody>
+                    </table>
+                  </div>
+                  {(matchResults.matched.length > 10 || matchResults.matched.some(m => m.database.length > 3)) && (
+                    <div className="px-4 py-2 bg-gray-50 border-t text-sm text-gray-500">
+                      显示前10条上传记录的前3条匹配记录
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 新增的记录 (upsert模式) */}
+              {mode === 'upsert' && matchResults.unmatched.length > 0 && (
+                <div className="border rounded-lg overflow-hidden">
+                  <div className="bg-green-50 px-4 py-2 border-b">
+                    <span className="font-medium text-green-700">
+                      新增的记录 ({matchResults.unmatched.length} 条)
+                    </span>
+                  </div>
+                  <div className="max-h-40 overflow-auto">
+                    <table className="w-full text-sm">
+                      <thead className="bg-gray-50 sticky top-0">
+                        <tr>
+                          {indexMappings.filter(m => m.uploadField && m.dbField).map((m, idx) => (
+                            <th key={idx} className="px-3 py-2 text-left font-medium">
+                              {DATABASE_FIELDS.find(f => f.key === m.dbField)?.label || m.dbField}
+                            </th>
+                          ))}
+                          {updateMappings.filter(m => m.uploadField && m.dbField).map((m, idx) => (
+                            <th key={idx} className="px-3 py-2 text-left font-medium">
+                              {DATABASE_FIELDS.find(f => f.key === m.dbField)?.label || m.dbField}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {matchResults.unmatched.slice(0, 5).map((record, idx) => (
+                          <tr key={idx} className="border-t">
+                            {indexMappings.filter(m => m.uploadField && m.dbField).map((m, i) => (
+                              <td key={i} className="px-3 py-2">{record[m.uploadField] ?? '-'}</td>
+                            ))}
+                            {updateMappings.filter(m => m.uploadField && m.dbField).map((m, i) => (
+                              <td key={i} className="px-3 py-2">{record[m.uploadField] ?? '-'}</td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {matchResults.unmatched.length > 5 && (
+                    <div className="px-4 py-2 bg-gray-50 border-t text-sm text-gray-500">
+                      显示前5条
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             {/* 更新字段预览 */}
             <div className="space-y-2">
               <Label className="text-base font-medium">更新字段</Label>
