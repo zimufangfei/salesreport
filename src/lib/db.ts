@@ -163,14 +163,16 @@ export async function getQoQData(
   metricType: MetricType,
   dimensionType: DimensionType
 ) {
+  const quarterOrder: Quarter[] = ['Q1', 'Q2', 'Q3', 'Q4'];
+  const currentIndex = quarterOrder.indexOf(quarter);
   let prevQuarter: Quarter;
   let prevYear = year;
   
-  if (quarter === 1) {
-    prevQuarter = 4;
+  if (currentIndex === 0) {
+    prevQuarter = 'Q4';
     prevYear = year - 1;
   } else {
-    prevQuarter = (quarter - 1) as Quarter;
+    prevQuarter = quarterOrder[currentIndex - 1];
   }
 
   const { data, error } = await client

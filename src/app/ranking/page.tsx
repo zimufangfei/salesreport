@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { RankingChart } from '@/components/charts/sales-charts';
 import { 
   MetricTypeLabels,
-  type MetricType, type DimensionType,
+  type MetricType, type DimensionType, type Quarter,
   formatNumber, formatRate, getAchievementRating, getPerformanceGrade, getPreviousQuarter, getCurrentQuarter
 } from '@/types/sales';
 import { Loader2, Trophy, Medal, RefreshCw } from 'lucide-react';
@@ -19,7 +19,7 @@ import { PageNavigation } from '@/components/ui/page-navigation';
 interface SalesDataItem {
   id: number;
   year: number;
-  quarter: number;
+  quarter: Quarter;
   metric_type: MetricType;
   dimension_type: DimensionType;
   dimension_name: string;
@@ -270,13 +270,13 @@ export default function RankingPage() {
               
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">季度:</span>
-                <Select value={String(quarter)} onValueChange={(v) => setQuarter(Number(v) as 1 | 2 | 3 | 4)}>
+                <Select value={quarter} onValueChange={(v) => setQuarter(v as Quarter)}>
                   <SelectTrigger className="w-24">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {[1, 2, 3, 4].map(q => (
-                      <SelectItem key={q} value={String(q)}>Q{q}</SelectItem>
+                    {(['Q1', 'Q2', 'Q3', 'Q4'] as Quarter[]).map(q => (
+                      <SelectItem key={q} value={q}>{q}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

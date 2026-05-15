@@ -1,7 +1,7 @@
 // 销售数据分析类型定义
 
 // 季度类型
-export type Quarter = 1 | 2 | 3 | 4;
+export type Quarter = 'Q1' | 'Q2' | 'Q3' | 'Q4';
 
 // 指标类型
 export type MetricType = 'hospital_implant' | 'new_hospital' | 'channel_sales';
@@ -136,10 +136,10 @@ export interface QuarterOption {
 // 获取季度标签
 export function getQuarterLabel(quarter: Quarter): string {
   const labels: Record<Quarter, string> = {
-    1: 'Q1 (1-3月)',
-    2: 'Q2 (4-6月)',
-    3: 'Q3 (7-9月)',
-    4: 'Q4 (10-12月)',
+    'Q1': 'Q1 (1-3月)',
+    'Q2': 'Q2 (4-6月)',
+    'Q3': 'Q3 (7-9月)',
+    'Q4': 'Q4 (10-12月)',
   };
   return labels[quarter];
 }
@@ -150,19 +150,21 @@ export function getCurrentQuarter(): { year: number; quarter: Quarter } {
   const month = now.getMonth() + 1;
   const year = now.getFullYear();
   
-  if (month <= 3) return { year, quarter: 1 };
-  if (month <= 6) return { year, quarter: 2 };
-  if (month <= 9) return { year, quarter: 3 };
-  return { year, quarter: 4 };
+  if (month <= 3) return { year, quarter: 'Q1' };
+  if (month <= 6) return { year, quarter: 'Q2' };
+  if (month <= 9) return { year, quarter: 'Q3' };
+  return { year, quarter: 'Q4' };
 }
 
 // 获取上一季度
 export function getPreviousQuarter(): { year: number; quarter: Quarter } {
   const current = getCurrentQuarter();
-  if (current.quarter === 1) {
-    return { year: current.year - 1, quarter: 4 };
+  if (current.quarter === 'Q1') {
+    return { year: current.year - 1, quarter: 'Q4' };
   }
-  return { year: current.year, quarter: (current.quarter - 1) as Quarter };
+  const quarterOrder: Quarter[] = ['Q1', 'Q2', 'Q3', 'Q4'];
+  const currentIndex = quarterOrder.indexOf(current.quarter);
+  return { year: current.year, quarter: quarterOrder[currentIndex - 1] };
 }
 
 // 格式化金额（取整）

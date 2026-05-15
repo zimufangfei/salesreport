@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { MetricTypeLabels, type MetricType, formatNumber, formatRate } from '@/types/sales';
+import { MetricTypeLabels, type MetricType, type Quarter, formatNumber, formatRate } from '@/types/sales';
 import { ECHARTS_PROVINCE_MAP, PROVINCE_TO_CHINA_ZONE, PROVINCE_TO_REGION, getRegionColor, REGION_COLORS } from '@/lib/constants/regions';
 
 // 中国地图 GeoJSON 缓存
@@ -28,7 +28,7 @@ interface ChinaMapsProps {
     channel_sales: ProvinceData[];
   };
   year: number;
-  quarter: number | null;
+  quarter: Quarter | null;
 }
 
 export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {

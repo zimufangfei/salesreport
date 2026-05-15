@@ -69,7 +69,7 @@ export const salesData = pgTable(
   {
     id: serial().primaryKey(),
     year: integer("year").notNull(),                           // 年份，如 2026
-    quarter: integer("quarter").notNull(),                     // 季度 1-4
+    quarter: varchar("quarter", { length: 2 }).notNull(),           // 季度 Q1-Q4
     
     // 指标类型
     metric_type: varchar("metric_type", { length: 30 }).notNull(), // 'hospital_implant'(医院植入量) | 'new_hospital'(新医院开发) | 'channel_sales'(渠道销售)

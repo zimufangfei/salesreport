@@ -12,7 +12,7 @@ import {
 } from '@/components/charts/sales-charts';
 import { 
   MetricTypeLabels, DimensionTypeLabels,
-  type MetricType, type DimensionType,
+  type MetricType, type DimensionType, type Quarter,
   formatNumber, formatRate, getAchievementRating, getPreviousQuarter, getCurrentQuarter
 } from '@/types/sales';
 import { Loader2 } from 'lucide-react';
@@ -35,7 +35,7 @@ import {
 interface SalesDataItem {
   id: number;
   year: number;
-  quarter: number;
+  quarter: Quarter;
   metric_type: MetricType;
   dimension_type: DimensionType;
   dimension_name: string;
@@ -53,7 +53,7 @@ export default function PerformancePage() {
   const prevQuarter = getPreviousQuarter();
   const [availableYears, setAvailableYears] = useState<number[]>([]);
   const [year, setYear] = useState<number | null>(prevQuarter.year);
-  const [quarter, setQuarter] = useState<number | null>(prevQuarter.quarter); // 默认上一季度
+  const [quarter, setQuarter] = useState<Quarter | null>(prevQuarter.quarter); // 默认上一季度
   const [loading, setLoading] = useState(true);
   const [salesData, setSalesData] = useState<SalesDataItem[]>([]);
   const [yearlyData, setYearlyData] = useState<SalesDataItem[]>([]); // 全年数据
@@ -286,23 +286,23 @@ export default function PerformancePage() {
 
   // 准备季度趋势数据
   const prepareQuarterTrend = () => {
-    const quarterMap: Record<number, Record<MetricType, { target: number; actual: number }>> = {
-      1: { channel_sales: { target: 0, actual: 0 }, new_hospital: { target: 0, actual: 0 }, hospital_implant: { target: 0, actual: 0 } },
-      2: { channel_sales: { target: 0, actual: 0 }, new_hospital: { target: 0, actual: 0 }, hospital_implant: { target: 0, actual: 0 } },
-      3: { channel_sales: { target: 0, actual: 0 }, new_hospital: { target: 0, actual: 0 }, hospital_implant: { target: 0, actual: 0 } },
-      4: { channel_sales: { target: 0, actual: 0 }, new_hospital: { target: 0, actual: 0 }, hospital_implant: { target: 0, actual: 0 } },
+    const quarterMap: Record<Quarter, Record<MetricType, { target: number; actual: number }>> = {
+      'Q1': { channel_sales: { target: 0, actual: 0 }, new_hospital: { target: 0, actual: 0 }, hospital_implant: { target: 0, actual: 0 } },
+      'Q2': { channel_sales: { target: 0, actual: 0 }, new_hospital: { target: 0, actual: 0 }, hospital_implant: { target: 0, actual: 0 } },
+      'Q3': { channel_sales: { target: 0, actual: 0 }, new_hospital: { target: 0, actual: 0 }, hospital_implant: { target: 0, actual: 0 } },
+      'Q4': { channel_sales: { target: 0, actual: 0 }, new_hospital: { target: 0, actual: 0 }, hospital_implant: { target: 0, actual: 0 } },
     };
     
     salesData.forEach(item => {
-      const q = item.quarter as 1 | 2 | 3 | 4;
+      const q = item.quarter as Quarter;
       if (quarterMap[q]) {
         quarterMap[q][item.metric_type].target += Number(item.target_value) || 0;
         quarterMap[q][item.metric_type].actual += Number(item.actual_value) || 0;
       }
     });
     
-    return [1, 2, 3, 4].map(q => ({
-      quarter: `Q${q}`,
+    return (['Q1', 'Q2', 'Q3', 'Q4'] as Quarter[]).map(q => ({
+      quarter: q,
       ...quarterMap[q],
     }));
   };
@@ -332,16 +332,16 @@ export default function PerformancePage() {
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">季度：</span>
                 <Select 
-                  value={quarter?.toString() || 'all'} 
-                  onValueChange={(v) => setQuarter(v === 'all' ? null : Number(v))}
+                  value={quarter || 'all'} 
+                  onValueChange={(v) => setQuarter(v === 'all' ? null : v as Quarter)}
                 >
                   <SelectTrigger className="w-[120px]">
                     <SelectValue placeholder="选择季度" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">全年</SelectItem>
-                    {[1, 2, 3, 4].map(q => (
-                      <SelectItem key={q} value={String(q)}>Q{q}</SelectItem>
+                    {(['Q1', 'Q2', 'Q3', 'Q4'] as Quarter[]).map(q => (
+                      <SelectItem key={q} value={q}>{q}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

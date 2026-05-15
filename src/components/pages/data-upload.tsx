@@ -13,10 +13,11 @@ import * as XLSX from 'xlsx';
 import { PageNavigation } from '@/components/ui/page-navigation';
 import { ChangePasswordDialog } from '@/components/ui/change-password-dialog';
 import { DataMatchingPage } from '@/components/pages/data-matching-page';
+import type { Quarter } from '@/types/sales';
 
 interface ParsedRecord {
   year: number;
-  quarter: number;
+  quarter: Quarter;
   metric_type: string;
   metric_name: string;
   unit: string;
@@ -159,8 +160,8 @@ export default function DataUploadPage() {
           ? Number(row['季度业绩'])
           : null;
 
-        // 转换季度 Q1-Q4 为 1-4
-        const quarter = quarterStr === 'Q1' ? 1 : quarterStr === 'Q2' ? 2 : quarterStr === 'Q3' ? 3 : quarterStr === 'Q4' ? 4 : 0;
+        // 季度保持原始值 Q1-Q4
+        const quarter = quarterStr.toUpperCase() as Quarter;
 
         // 转换 KPI名称
         const metricType = metricTypeMap[kpiName] || '';
@@ -304,8 +305,8 @@ export default function DataUploadPage() {
   };
 
   // 获取季度显示名称
-  const getQuarterLabel = (quarter: number): string => {
-    return `Q${quarter}`;
+  const getQuarterLabel = (quarter: Quarter): string => {
+    return quarter;
   };
 
   return (

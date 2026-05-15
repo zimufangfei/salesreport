@@ -11,7 +11,7 @@ import ChinaMaps from '@/components/charts/china-map';
 import { TargetActualChart, AchievementRateChart, KPICards, QuarterTrendChart } from '@/components/charts/sales-charts';
 import { 
   MetricTypeLabels, DimensionTypeLabels, 
-  type MetricType, type DimensionType, 
+  type MetricType, type DimensionType, type Quarter,
   formatNumber, formatRate, getAchievementRating, getCurrentQuarter, getPreviousQuarter 
 } from '@/types/sales';
 import { PROVINCE_TO_CHINA_ZONE, PROVINCE_TO_REGION, CHINA_ZONES, REGIONS } from '@/lib/constants/regions';
@@ -21,7 +21,7 @@ import { PageNavigation } from '@/components/ui/page-navigation';
 interface SalesDataItem {
   id: number;
   year: number;
-  quarter: number;
+  quarter: Quarter;
   metric_type: MetricType;
   dimension_type: DimensionType;
   dimension_name: string;
@@ -35,7 +35,7 @@ interface SalesDataItem {
 
 export default function DashboardPage() {
   const [year, setYear] = useState(getCurrentQuarter().year);
-  const [quarter, setQuarter] = useState<number | null>(getPreviousQuarter().quarter); // 默认上一季度
+  const [quarter, setQuarter] = useState<Quarter | null>(getPreviousQuarter().quarter); // 默认上一季度
   const [loading, setLoading] = useState(true);
   const [salesData, setSalesData] = useState<SalesDataItem[]>([]);
   const [yearlyData, setYearlyData] = useState<SalesDataItem[]>([]); // 全年数据
@@ -224,7 +224,7 @@ export default function DashboardPage() {
 
   // 年份选项 - 使用动态获取的年份
   const yearOptions = availableYears;
-  const quarterOptions: (number | null)[] = [null, 1, 2, 3, 4]; // null 表示全部
+  const quarterOptions: (Quarter | null)[] = [null, 'Q1', 'Q2', 'Q3', 'Q4']; // null 表示全部
 
   return (
     <div className="container mx-auto px-4 py-6 space-y-6">
@@ -249,16 +249,16 @@ export default function DashboardPage() {
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">季度:</span>
                 <Select 
-                  value={quarter === null ? 'all' : String(quarter)} 
-                  onValueChange={(v) => setQuarter(v === 'all' ? null : Number(v) as 1 | 2 | 3 | 4)}
+                  value={quarter === null ? 'all' : quarter} 
+                  onValueChange={(v) => setQuarter(v === 'all' ? null : v as Quarter)}
                 >
                   <SelectTrigger className="w-24">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {quarterOptions.map(q => (
-                      <SelectItem key={q === null ? 'all' : q} value={q === null ? 'all' : String(q)}>
-                        {q === null ? '全部' : `Q${q}`}
+                      <SelectItem key={q === null ? 'all' : q} value={q === null ? 'all' : q}>
+                        {q === null ? '全部' : q}
                       </SelectItem>
                     ))}
                   </SelectContent>
