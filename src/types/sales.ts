@@ -165,23 +165,25 @@ export function getPreviousQuarter(): { year: number; quarter: Quarter } {
   return { year: current.year, quarter: (current.quarter - 1) as Quarter };
 }
 
-// 格式化金额
+// 格式化金额（取整）
 export function formatCurrency(value: number): string {
-  if (value >= 10000) {
-    return `¥${(value / 10000).toFixed(2)}万`;
+  const rounded = Math.round(value);
+  if (rounded >= 10000) {
+    return `¥${Math.round(rounded / 10000)}万`;
   }
-  return `¥${value.toFixed(2)}`;
+  return `¥${rounded.toLocaleString('zh-CN')}`;
 }
 
-// 格式化数字
+// 格式化数字（取整）
 export function formatNumber(value: number | null | undefined): string {
   if (value === null || value === undefined) {
     return '-';
   }
-  if (value >= 10000) {
-    return `${(value / 10000).toFixed(2)}万`;
+  const rounded = Math.round(value);
+  if (rounded >= 10000) {
+    return `${Math.round(rounded / 10000)}万`;
   }
-  return value.toFixed(2);
+  return rounded.toLocaleString('zh-CN');
 }
 
 // 格式化达成率
