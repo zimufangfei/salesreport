@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -88,8 +89,10 @@ interface DataMatchingPageProps {
 
 // 字段映射对
 interface FieldMapping {
-  uploadField: string;
-  dbField: string;
+  uploadField: string;      // 上传字段名
+  dbField: string;          // 数据库字段名
+  isManualInput: boolean;   // 是否手动输入
+  manualValue: string;      // 手动输入的值
 }
 
 export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataMatchingPageProps) {
@@ -133,7 +136,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
             dbField.toLowerCase().includes(f.toLowerCase())
           ) || '';
       
-      return { uploadField, dbField };
+      return { uploadField, dbField, isManualInput: false, manualValue: '' };
     });
     
     setIndexMappings(mappings);
@@ -160,7 +163,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
             f.toLowerCase().includes(field.key.toLowerCase()) ||
             field.key.toLowerCase().includes(f.toLowerCase())
           ) || '';
-      return { uploadField, dbField: field.key };
+      return { uploadField, dbField: field.key, isManualInput: false, manualValue: '' };
     });
     
     setUpdateMappings(mappings);
@@ -187,7 +190,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
 
   // 添加索引字段映射
   const addIndexMapping = () => {
-    setIndexMappings([...indexMappings, { uploadField: '', dbField: '' }]);
+    setIndexMappings([...indexMappings, { uploadField: '', dbField: '', isManualInput: false, manualValue: '' }]);
   };
 
   // 更新索引字段映射
@@ -204,7 +207,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
 
   // 添加更新字段映射
   const addUpdateMapping = () => {
-    setUpdateMappings([...updateMappings, { uploadField: '', dbField: '' }]);
+    setUpdateMappings([...updateMappings, { uploadField: '', dbField: '', isManualInput: false, manualValue: '' }]);
   };
 
   // 更新字段映射
@@ -229,9 +232,10 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
       const conditions: Record<string, any> = {};
       let allConditionsMet = true;
 
-      indexMappings.forEach(({ uploadField, dbField }) => {
-        if (uploadField && dbField) {
-          const value = uploadRecord[uploadField];
+      indexMappings.forEach(({ uploadField, dbField, isManualInput, manualValue }) => {
+        if (dbField) {
+          // 如果是手动输入模式，使用手动输入的值
+          const value = isManualInput ? manualValue : (uploadField ? uploadRecord[uploadField] : undefined);
           if (value !== undefined && value !== null && value !== '') {
             conditions[dbField] = value;
           } else {
@@ -282,9 +286,14 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
       const conditions: Record<string, any> = {};
       let allConditionsMet = true;
 
-      indexMappings.forEach(({ uploadField, dbField }) => {
-        if (uploadField && dbField && uploadRecord[uploadField] !== undefined) {
-          conditions[dbField] = uploadRecord[uploadField];
+      indexMappings.forEach(({ uploadField, dbField, isManualInput, manualValue }) => {
+        if (dbField) {
+          const value = isManualInput ? manualValue : (uploadField ? uploadRecord[uploadField] : undefined);
+          if (value !== undefined && value !== null && value !== '') {
+            conditions[dbField] = value;
+          } else {
+            allConditionsMet = false;
+          }
         } else {
           allConditionsMet = false;
         }
@@ -467,12 +476,12 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                 {/* 表头 */}
                 <div className="flex bg-gray-50 border-b">
                   <div className="flex-1 p-3 font-medium text-center border-r">
-                    <FileSpreadsheet className="w-4 h-4 inline mr-2" />
-                    上传表格字段
-                  </div>
-                  <div className="flex-1 p-3 font-medium text-center">
                     <Database className="w-4 h-4 inline mr-2" />
                     数据库字段
+                  </div>
+                  <div className="flex-1 p-3 font-medium text-center">
+                    <FileSpreadsheet className="w-4 h-4 inline mr-2" />
+                    上传表格字段 / 手动输入
                   </div>
                   <div className="w-12 p-3 border-l"></div>
                 </div>
@@ -480,24 +489,8 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                 {/* 字段行 */}
                 {indexMappings.map((mapping, idx) => (
                   <div key={idx} className="flex border-b last:border-b-0">
+                    {/* 左边：数据库字段 */}
                     <div className="flex-1 p-2 border-r">
-                      <Select
-                        value={mapping.uploadField}
-                        onValueChange={(value) => updateIndexMapping(idx, 'uploadField', value)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="选择上传字段" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {uploadFields.map(field => (
-                            <SelectItem key={field} value={field}>
-                              {field}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="flex-1 p-2">
                       <Select
                         value={mapping.dbField}
                         onValueChange={(value) => updateIndexMapping(idx, 'dbField', value)}
@@ -513,6 +506,47 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                           ))}
                         </SelectContent>
                       </Select>
+                    </div>
+                    {/* 右边：上传表格字段或手动输入 */}
+                    <div className="flex-1 p-2">
+                      <div className="flex items-center gap-2">
+                        <Select
+                          value={mapping.isManualInput ? '__manual__' : mapping.uploadField}
+                          onValueChange={(value) => {
+                            if (value === '__manual__') {
+                              setIndexMappings(prev => prev.map((m, i) => 
+                                i === idx ? { ...m, isManualInput: true, uploadField: '' } : m
+                              ));
+                            } else {
+                              setIndexMappings(prev => prev.map((m, i) => 
+                                i === idx ? { ...m, isManualInput: false, uploadField: value } : m
+                              ));
+                            }
+                          }}
+                        >
+                          <SelectTrigger className="flex-1">
+                            <SelectValue placeholder="选择字段或手动输入" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {uploadFields.map(field => (
+                              <SelectItem key={field} value={field}>
+                                {field}
+                              </SelectItem>
+                            ))}
+                            <SelectItem value="__manual__">✏️ 手动输入</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        {mapping.isManualInput && (
+                          <Input
+                            value={mapping.manualValue}
+                            onChange={(e) => setIndexMappings(prev => prev.map((m, i) => 
+                              i === idx ? { ...m, manualValue: e.target.value } : m
+                            ))}
+                            placeholder="输入固定值"
+                            className="w-32"
+                          />
+                        )}
+                      </div>
                     </div>
                     <div className="w-12 p-2 flex items-center justify-center border-l">
                       <Button
@@ -649,12 +683,12 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                 {/* 表头 */}
                 <div className="flex bg-gray-50 border-b">
                   <div className="flex-1 p-3 font-medium text-center border-r">
-                    <FileSpreadsheet className="w-4 h-4 inline mr-2" />
-                    上传表格字段
-                  </div>
-                  <div className="flex-1 p-3 font-medium text-center">
                     <Database className="w-4 h-4 inline mr-2" />
                     数据库字段
+                  </div>
+                  <div className="flex-1 p-3 font-medium text-center">
+                    <FileSpreadsheet className="w-4 h-4 inline mr-2" />
+                    上传表格字段
                   </div>
                   <div className="w-12 p-3 border-l"></div>
                 </div>
@@ -662,24 +696,8 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                 {/* 字段行 */}
                 {updateMappings.map((mapping, idx) => (
                   <div key={idx} className="flex border-b last:border-b-0">
+                    {/* 左边：数据库字段 */}
                     <div className="flex-1 p-2 border-r">
-                      <Select
-                        value={mapping.uploadField}
-                        onValueChange={(value) => updateUpdateMapping(idx, 'uploadField', value)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="选择上传字段" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {uploadFields.map(field => (
-                            <SelectItem key={field} value={field}>
-                              {field}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="flex-1 p-2">
                       <Select
                         value={mapping.dbField}
                         onValueChange={(value) => updateUpdateMapping(idx, 'dbField', value)}
@@ -691,6 +709,24 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                           {DATABASE_FIELDS.map(field => (
                             <SelectItem key={field.key} value={field.key}>
                               {field.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    {/* 右边：上传表格字段 */}
+                    <div className="flex-1 p-2">
+                      <Select
+                        value={mapping.uploadField}
+                        onValueChange={(value) => updateUpdateMapping(idx, 'uploadField', value)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="选择上传字段" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {uploadFields.map(field => (
+                            <SelectItem key={field} value={field}>
+                              {field}
                             </SelectItem>
                           ))}
                         </SelectContent>
