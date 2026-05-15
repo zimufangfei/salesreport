@@ -10,7 +10,7 @@ import { RankingChart } from '@/components/charts/sales-charts';
 import { 
   MetricTypeLabels,
   type MetricType, type DimensionType,
-  formatNumber, formatRate, getAchievementRating, getPreviousQuarter, getCurrentQuarter
+  formatNumber, formatRate, getAchievementRating, getPerformanceGrade, getPreviousQuarter, getCurrentQuarter
 } from '@/types/sales';
 import { Loader2, Trophy, Medal, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -428,7 +428,7 @@ function RankingSection({
           </TableHeader>
           <TableBody>
             {displayData.map((item) => {
-              const rating = getAchievementRating(item.rate);
+              const grade = getPerformanceGrade(item.rate);
               return (
                 <TableRow key={item.name}>
                   <TableCell className="text-center">
@@ -439,11 +439,11 @@ function RankingSection({
                   <TableCell className="text-right">{formatNumber(item.actual)}</TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
-                      <span className={`font-bold ${rating.color}`}>
+                      <span className={`font-bold ${grade.color}`}>
                         {formatRate(item.rate)}
                       </span>
-                      <Badge variant="outline" className={rating.color}>
-                        {rating.label}
+                      <Badge variant="outline" className={`${grade.color} ${grade.bgColor}`}>
+                        {grade.grade}-{grade.label}
                       </Badge>
                     </div>
                   </TableCell>

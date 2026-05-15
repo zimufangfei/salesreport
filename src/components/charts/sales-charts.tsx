@@ -2,7 +2,7 @@
 
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell, ComposedChart, Area, LabelList, ReferenceLine } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { formatNumber, formatRate, formatCurrency, getAchievementRating, type MetricType, MetricTypeLabels } from '@/types/sales';
+import { formatNumber, formatRate, formatCurrency, getAchievementRating, getPerformanceGrade, type MetricType, MetricTypeLabels } from '@/types/sales';
 
 interface ChartData {
   name: string;
@@ -51,14 +51,20 @@ export function TargetActualChart({ data, title }: { data: ChartData[]; title: s
   );
 }
 
-// 达成率横向柱状图
+// 达成率横向柱状图（带绩效等级标注）
 export function AchievementRateChart({ data, title }: { data: ChartData[]; title: string }) {
-  const chartData = data.map(d => ({
-    ...d,
-    ratePercent: Math.min(d.rate * 100, 150),
-    originalRate: d.rate * 100,
-    fill: d.rate >= 1 ? '#22c55e' : d.rate >= 0.8 ? '#eab308' : '#ef4444',
-  })).sort((a, b) => b.originalRate - a.originalRate);
+  const chartData = data.map(d => {
+    const grade = getPerformanceGrade(d.rate);
+    return {
+      ...d,
+      ratePercent: Math.min(d.rate * 100, 150),
+      originalRate: d.rate * 100,
+      fill: d.rate >= 1.25 ? '#9333ea' : d.rate >= 1.05 ? '#22c55e' : d.rate >= 0.85 ? '#3b82f6' : d.rate >= 0.65 ? '#f97316' : '#ef4444',
+      grade: grade.grade,
+      gradeLabel: grade.label,
+      gradeColor: grade.color,
+    };
+  }).sort((a, b) => b.originalRate - a.originalRate);
 
   return (
     <Card>
@@ -70,19 +76,30 @@ export function AchievementRateChart({ data, title }: { data: ChartData[]; title
           <BarChart 
             data={chartData} 
             layout="vertical"
-            margin={{ top: 5, right: 50, left: 80, bottom: 5 }}
+            margin={{ top: 5, right: 80, left: 80, bottom: 5 }}
             barCategoryGap="10%"
           >
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
             <XAxis type="number" domain={[0, 150]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
             <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={70} />
             <Tooltip 
-              formatter={(value: number) => [`${value.toFixed(1)}%`, '达成率']}
+              formatter={(value: number, name: string, props: any) => {
+                if (name === 'ratePercent') return [`${props.payload.originalRate.toFixed(1)}% (${props.payload.grade}-${props.payload.gradeLabel})`, '达成率'];
+                return [value, name];
+              }}
               labelFormatter={(label) => `${label}`}
             />
             <ReferenceLine x={100} stroke="#ef4444" strokeDasharray="5 5" strokeWidth={2} label={{ value: '100%', position: 'top', fill: '#ef4444', fontSize: 10 }} />
             <Bar dataKey="ratePercent" radius={[0, 4, 4, 0]} barSize={20}>
-              <LabelList dataKey="originalRate" position="right" style={{ fontSize: 10, fill: '#374151' }} formatter={(v: number) => `${v.toFixed(1)}%`} />
+              <LabelList 
+                position="right" 
+                style={{ fontSize: 10, fill: '#374151' }} 
+                formatter={(v: number, props: any) => {
+                  const payload = props.payload;
+                  if (!payload) return '';
+                  return `${payload.originalRate.toFixed(0)}% [${payload.grade}]`;
+                }}
+              />
               {chartData.map((entry, index) => (
                 <Cell key={`cell-${index}`} fill={entry.fill} />
               ))}

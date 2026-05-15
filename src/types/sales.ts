@@ -194,10 +194,18 @@ export function formatRate(rate: number | null | undefined): string {
   return `${Math.round(rate * 100)}%`;
 }
 
-// 计算达成率评级
+// 计算达成率评级（绩效等级）
+// O-卓越: >=125%, E-优秀: >=105%, M-合格: >=85%, B-不合格: >=65%, N-差: <65%
+export function getPerformanceGrade(rate: number): { grade: string; label: string; color: string; bgColor: string } {
+  if (rate >= 1.25) return { grade: 'O', label: '卓越', color: 'text-purple-600', bgColor: 'bg-purple-100' };
+  if (rate >= 1.05) return { grade: 'E', label: '优秀', color: 'text-green-600', bgColor: 'bg-green-100' };
+  if (rate >= 0.85) return { grade: 'M', label: '合格', color: 'text-blue-600', bgColor: 'bg-blue-100' };
+  if (rate >= 0.65) return { grade: 'B', label: '不合格', color: 'text-orange-600', bgColor: 'bg-orange-100' };
+  return { grade: 'N', label: '差', color: 'text-red-600', bgColor: 'bg-red-100' };
+}
+
+// 兼容旧函数
 export function getAchievementRating(rate: number): { label: string; color: string } {
-  if (rate >= 1.2) return { label: '优秀', color: 'text-green-600' };
-  if (rate >= 1.0) return { label: '良好', color: 'text-blue-600' };
-  if (rate >= 0.8) return { label: '达标', color: 'text-yellow-600' };
-  return { label: '未达标', color: 'text-red-600' };
+  const { label, color } = getPerformanceGrade(rate);
+  return { label, color };
 }
