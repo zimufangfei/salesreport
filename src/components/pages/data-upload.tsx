@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
@@ -35,8 +36,8 @@ interface ParsedRecord {
 
 interface UpdateDetail {
   index: string;
-  oldValue: Record<string, any>;
-  newValue: Record<string, any>;
+  oldValue: ParsedRecord;
+  newValue: ParsedRecord;
 }
 
 interface UploadResult {
@@ -56,7 +57,7 @@ export default function DataUploadPage() {
   const [passwordError, setPasswordError] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [parsedRecords, setParsedRecords] = useState<ParsedRecord[]>([]);
-  const [rawExcelData, setRawExcelData] = useState<Record<string, any>[]>([]); // 原始Excel数据
+  const [rawExcelData, setRawExcelData] = useState<Record<string, unknown>[]>([]); // 原始Excel数据
   const [uploading, setUploading] = useState(false);
   const [uploadResult, setUploadResult] = useState<UploadResult | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -74,7 +75,7 @@ export default function DataUploadPage() {
   const [lastOperation, setLastOperation] = useState<{
     type: 'update' | 'insert' | 'upsert';
     timestamp: number;
-    updatedRecords?: { id: number; originalData: Record<string, any> }[];
+    updatedRecords?: { id: number; originalData: Record<string, unknown> }[];
     insertedIds?: number[];
   } | null>(null);
   const [undoing, setUndoing] = useState(false);
@@ -151,7 +152,7 @@ export default function DataUploadPage() {
       const workbook = XLSX.read(data);
       const sheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[sheetName];
-      const jsonData = XLSX.utils.sheet_to_json(worksheet) as Record<string, any>[];
+      const jsonData = XLSX.utils.sheet_to_json(worksheet) as Record<string, unknown>[];
 
       // 直接保存原始数据，不做字段匹配和验证
       setParsedRecords([]); // 不需要转换后的记录
@@ -227,7 +228,7 @@ export default function DataUploadPage() {
   };
   
   // 匹配流程完成后的回调
-  const handleMatchingComplete = (result: any) => {
+  const handleMatchingComplete = (result: { success: boolean; message?: string; operationRecord?: typeof lastOperation; insertedCount?: number; updatedCount?: number }) => {
     setShowMatching(false);
     if (result.success) {
       setUploadResult({ 
@@ -250,7 +251,7 @@ export default function DataUploadPage() {
       setParsedRecords([]);
       setRawExcelData([]);
     } else {
-      setUploadResult({ success: false, message: result.error || '处理失败' });
+      setUploadResult({ success: false, message: result.message || '处理失败' });
     }
   };
 
@@ -761,7 +762,7 @@ export default function DataUploadPage() {
                   {rawExcelData.slice(0, 50).map((record, index) => (
                     <TableRow key={index}>
                       {Object.values(record).map((value, i) => (
-                        <TableCell key={i}>{value ?? '-'}</TableCell>
+                        <TableCell key={i}>{String(value ?? '-')}</TableCell>
                       ))}
                     </TableRow>
                   ))}

@@ -64,11 +64,11 @@ export async function POST(request: NextRequest) {
       failCount,
       errors: errors.slice(0, 10), // 只返回前10个错误
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('批量更新错误:', error);
     return NextResponse.json({
       success: false,
-      error: error.message || '批量更新失败',
+      error: error instanceof Error ? error.message : '批量更新失败',
     }, { status: 500 });
   }
 }

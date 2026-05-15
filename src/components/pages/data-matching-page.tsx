@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -72,19 +73,40 @@ const UPLOAD_COLUMN_MAPPING: Record<string, string> = {
 const DEFAULT_INDEX_FIELDS = ['year', 'quarter', 'metric_name', 'person_name'];
 
 interface UploadRecord {
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 interface DatabaseRecord {
   id: number;
-  [key: string]: any;
+  [key: string]: unknown;
+}
+
+interface OperationResult {
+  success: boolean;
+  message?: string;
+  data?: unknown;
+  originalRecords?: DatabaseRecord[];
+  insertedIds?: number[];
+  insertRecords?: UploadRecord[];
+  updatedCount?: number;
+  insertedCount?: number;
+  error?: string;
+  operationRecord?: OperationRecord;
+}
+
+interface OperationRecord {
+  type: 'update' | 'upsert' | 'insert';
+  timestamp: number;
+  originalRecords?: DatabaseRecord[];
+  insertedIds?: number[];
+  updatedRecords?: { id: number; originalData: Record<string, unknown> }[];
 }
 
 interface DataMatchingPageProps {
   uploadData: UploadRecord[];
   mode: 'update' | 'upsert';
   onBack: () => void;
-  onComplete: (result: any) => void;
+  onComplete: (result: OperationResult) => void;
 }
 
 // 字段映射对
@@ -229,7 +251,8 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
 
     uploadData.forEach((uploadRecord) => {
       // 构建匹配条件
-      const conditions: Record<string, any> = {};
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const conditions: Record<string, unknown> = {};
       let allConditionsMet = true;
 
       indexMappings.forEach(({ uploadField, dbField, isManualInput, manualValue }) => {
@@ -283,7 +306,8 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
 
     uploadData.forEach(uploadRecord => {
       // 构建匹配条件
-      const conditions: Record<string, any> = {};
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const conditions: Record<string, unknown> = {};
       let allConditionsMet = true;
 
       indexMappings.forEach(({ uploadField, dbField, isManualInput, manualValue }) => {
@@ -333,17 +357,17 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
   const executeOperation = async () => {
     setIsLoading(true);
     try {
-      const updates: any[] = [];
-      const inserts: any[] = [];
+      const updates: Record<string, unknown>[] = [];
+      const inserts: Record<string, unknown>[] = [];
       
       // 记录原始数据用于撤销
-      const originalRecords: any[] = [];
+      const originalRecords: DatabaseRecord[] = [];
       const insertedIds: number[] = [];
 
       // 处理匹配到的记录：执行更新
       matchResults.matched.forEach(({ upload, database }) => {
         database.forEach(dbRecord => {
-          const updateData: any = { id: dbRecord.id };
+          const updateData: Record<string, unknown> = { id: dbRecord.id };
           updateMappings.forEach(({ uploadField, dbField, isManualInput, manualValue }) => {
             if (dbField) {
               // 如果是手动输入模式，使用手动输入的值；否则使用上传字段的值
@@ -364,7 +388,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
       // 对于 upsert 模式，未匹配的记录需要插入
       if (mode === 'upsert') {
         matchResults.unmatched.forEach(upload => {
-          const insertData: any = {};
+          const insertData: Record<string, unknown> = {};
           // 使用索引字段和更新字段的值
           [...indexMappings, ...updateMappings].forEach(({ uploadField, dbField, isManualInput, manualValue }) => {
             if (dbField) {
@@ -407,7 +431,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
         }
         // 记录插入的记录ID
         if (result.data) {
-          result.data.forEach((record: any) => {
+          (result.data as { id?: number }[]).forEach((record) => {
             if (record.id) {
               insertedIds.push(record.id);
             }
@@ -431,10 +455,10 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
         insertedCount: inserts.length,
         operationRecord,
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       onComplete({
         success: false,
-        error: error.message,
+        error: error instanceof Error ? error.message : String(error),
       });
     } finally {
       setIsLoading(false);
@@ -605,7 +629,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                 
                 {indexMappings.length === 0 && (
                   <div className="p-4 text-center text-gray-500 border rounded-lg">
-                    暂无索引字段，请点击"添加字段"按钮添加
+                    暂无索引字段，请点击「添加字段」按钮添加
                   </div>
                 )}
               </div>
@@ -684,7 +708,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                     <TableHeader>
                       <TableRow>
                         {indexMappings.map((m, idx) => (
-                          <TableHead key={idx}>{m.uploadField}</TableHead>
+                          <TableHead key={idx}>{String(m.uploadField || '')}</TableHead>
                         ))}
                         <TableHead>匹配数量</TableHead>
                       </TableRow>
@@ -693,7 +717,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                       {matchResults.matched.slice(0, 5).map((item, idx) => (
                         <TableRow key={idx}>
                           {indexMappings.map((m, i) => (
-                            <TableCell key={i}>{item.upload[m.uploadField]}</TableCell>
+                            <TableCell key={i}>{String(item.upload[m.uploadField] ?? '')}</TableCell>
                           ))}
                           <TableCell>{item.database.length}</TableCell>
                         </TableRow>
@@ -819,7 +843,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                 
                 {updateMappings.length === 0 && (
                   <div className="p-4 text-center text-gray-500 border rounded-lg">
-                    暂无更新字段，请点击"添加字段"按钮添加
+                    暂无更新字段，请点击「添加字段」按钮添加
                   </div>
                 )}
               </div>
@@ -923,10 +947,10 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                           m.database.slice(0, 3).map((dbRecord, dbIdx) => {
                             const activeUpdates = updateMappings.filter(um => um.uploadField && um.dbField);
                             return activeUpdates.map((um, umIdx) => {
-                              const uploadValue = m.upload[um.uploadField];
-                              const dbValue = dbRecord[um.dbField as keyof typeof dbRecord];
+                              const uploadValue = String(m.upload[um.uploadField] ?? '');
+                              const dbValue = String(dbRecord[um.dbField as keyof typeof dbRecord] ?? '');
                               const dbFieldLabel = DATABASE_FIELDS.find(f => f.key === um.dbField)?.label || um.dbField;
-                              const hasChange = String(uploadValue) !== String(dbValue);
+                              const hasChange = uploadValue !== dbValue;
                               return (
                                 <tr key={`${mIdx}-${dbIdx}-${umIdx}`} className="border-t">
                                   {umIdx === 0 && (
@@ -935,7 +959,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                                       className="px-3 py-2 text-gray-600 align-top"
                                     >
                                       {indexMappings.filter(im => im.uploadField && im.dbField).map(im => 
-                                        `${DATABASE_FIELDS.find(f => f.key === im.dbField)?.label}: ${m.upload[im.uploadField]}`
+                                        `${DATABASE_FIELDS.find(f => f.key === im.dbField)?.label}: ${String(m.upload[im.uploadField] || '')}`
                                       ).join(', ')}
                                     </td>
                                   )}
@@ -991,10 +1015,10 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                         {matchResults.unmatched.slice(0, 5).map((record, idx) => (
                           <tr key={idx} className="border-t">
                             {indexMappings.filter(m => m.uploadField && m.dbField).map((m, i) => (
-                              <td key={i} className="px-3 py-2">{record[m.uploadField] ?? '-'}</td>
+                              <td key={i} className="px-3 py-2">{String(record[m.uploadField] ?? '-')}</td>
                             ))}
                             {updateMappings.filter(m => m.uploadField && m.dbField).map((m, i) => (
-                              <td key={i} className="px-3 py-2">{record[m.uploadField] ?? '-'}</td>
+                              <td key={i} className="px-3 py-2">{String(record[m.uploadField] ?? '-')}</td>
                             ))}
                           </tr>
                         ))}

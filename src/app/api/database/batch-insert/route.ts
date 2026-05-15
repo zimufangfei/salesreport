@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
       const dimensionType = record.dimension_type || getDimensionType(positionType);
       const dimensionName = record.dimension_name || getDimensionName(positionType, region || '', personName || '', chinaZone || '');
       
-      const formatted: any = {
+      const formatted: Record<string, string | number | null> = {
         year: Number(record.year) || new Date().getFullYear(),
         quarter: record.quarter || 'Q1',
         metric_type: record.metric_type || getMetricType(record.metric_name || ''),
@@ -123,11 +123,11 @@ export async function POST(request: NextRequest) {
       insertedCount: data?.length || 0,
       data,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('批量插入错误:', error);
     return NextResponse.json({
       success: false,
-      error: error.message || '批量插入失败',
+      error: error instanceof Error ? error.message : '批量插入失败',
     }, { status: 500 });
   }
 }
