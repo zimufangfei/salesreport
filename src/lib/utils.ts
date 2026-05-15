@@ -29,10 +29,10 @@ export function getPreviousQuarter(): { year: number; quarter: number } {
 }
 
 /**
- * 格式化数字
+ * 格式化数字（取整）
  */
 export function formatNumber(num: number | null | undefined): string {
   if (num === null || num === undefined) return '-';
   if (num === 0) return '0';
-  return num.toLocaleString('zh-CN', { maximumFractionDigits: 0 });
+  return Math.round(num).toLocaleString('zh-CN');
 }
