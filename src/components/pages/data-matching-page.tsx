@@ -116,10 +116,19 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
 
   // 初始化索引字段映射
   useEffect(() => {
+    console.log('=== 索引字段初始化 ===');
+    console.log('uploadFields:', uploadFields);
+    console.log('uploadData length:', uploadData.length);
+    if (uploadData.length > 0) {
+      console.log('uploadData[0]:', uploadData[0]);
+    }
+    
     const mappings: FieldMapping[] = DEFAULT_INDEX_FIELDS.map(dbField => {
       // 先通过映射表找到对应的上传字段
       const mappedUploadField = Object.entries(UPLOAD_COLUMN_MAPPING)
         .find(([_, db]) => db === dbField)?.[0] || '';
+      
+      console.log(`  dbField: ${dbField}, mappedUploadField: ${mappedUploadField}, inUploadFields: ${uploadFields.includes(mappedUploadField)}`);
       
       // 检查上传数据中是否存在该字段
       const uploadField = uploadFields.includes(mappedUploadField) 
@@ -129,10 +138,14 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
             f.toLowerCase().includes(dbField.toLowerCase()) ||
             dbField.toLowerCase().includes(f.toLowerCase())
           ) || '';
+      
+      console.log(`  -> 最终 uploadField: ${uploadField}`);
       return { uploadField, dbField };
     });
+    
+    console.log('最终 mappings:', mappings);
     setIndexMappings(mappings);
-  }, [uploadFields]);
+  }, [uploadFields, uploadData.length]);
 
   // 初始化更新字段映射（除索引字段外的其他字段）
   useEffect(() => {
