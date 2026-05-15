@@ -52,22 +52,25 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
     '西南区': [104, 28],
   };
 
-  // 计算大区汇总数据
+  // 计算大区汇总数据（直接使用第一个省份的数据，因为同一大区所有省份数据相同）
   const getRegionSummary = () => {
     const regionSummary: Record<string, { target: number; actual: number; rate: number }> = {};
     
+    // 按大区分组，取每组的第一个记录（同大区省份数据相同）
+    const regionMap: Record<string, ProvinceData> = {};
     currentData.forEach(d => {
-      if (!regionSummary[d.region]) {
-        regionSummary[d.region] = { target: 0, actual: 0, rate: 0 };
+      if (!regionMap[d.region]) {
+        regionMap[d.region] = d;
       }
-      regionSummary[d.region].target += d.target || 0;
-      regionSummary[d.region].actual += d.actual || 0;
     });
 
-    // 计算达成率
-    Object.keys(regionSummary).forEach(region => {
-      const r = regionSummary[region];
-      r.rate = r.target > 0 ? (r.actual / r.target * 100) : 0;
+    // 直接使用每大区的数据，不累加
+    Object.entries(regionMap).forEach(([region, d]) => {
+      regionSummary[region] = {
+        target: d.target || 0,
+        actual: d.actual || 0,
+        rate: d.target > 0 ? (d.actual / d.target * 100) : 0
+      };
     });
 
     return regionSummary;
