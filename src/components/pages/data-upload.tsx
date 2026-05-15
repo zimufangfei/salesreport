@@ -12,6 +12,7 @@ import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, Trash2, Eye, Lock, K
 import * as XLSX from 'xlsx';
 import { PageNavigation } from '@/components/ui/page-navigation';
 import { ChangePasswordDialog } from '@/components/ui/change-password-dialog';
+import { DataMatchingPage } from '@/components/pages/data-matching-page';
 
 interface ParsedRecord {
   year: number;
@@ -62,6 +63,9 @@ export default function DataUploadPage() {
   
   // 修改密码对话框
   const [showChangePassword, setShowChangePassword] = useState(false);
+  
+  // 是否进入匹配流程
+  const [showMatching, setShowMatching] = useState(false);
 
   // 默认密码和存储键
   const DEFAULT_PASSWORD = '226231';
@@ -215,6 +219,13 @@ export default function DataUploadPage() {
       return;
     }
 
+    // 如果是 update 或 upsert 模式，进入匹配流程
+    if (operationMode === 'update' || operationMode === 'upsert') {
+      setShowMatching(true);
+      return;
+    }
+
+    // insert 模式直接提交
     setUploading(true);
     try {
       const response = await fetch('/api/sales/upload', {
@@ -248,6 +259,27 @@ export default function DataUploadPage() {
       setUploading(false);
     }
   };
+  
+  // 匹配流程完成后的回调
+  const handleMatchingComplete = (result: any) => {
+    setShowMatching(false);
+    if (result.success) {
+      setUploadResult({ 
+        success: true, 
+        message: `数据处理成功`,
+        details: {
+          inserted: result.insertedCount || 0,
+          updated: result.updatedCount || 0,
+          skipped: 0,
+        },
+      });
+      // 清空数据
+      setFile(null);
+      setParsedRecords([]);
+    } else {
+      setUploadResult({ success: false, message: result.error || '处理失败' });
+    }
+  };
 
   // 清空数据
   const handleClear = () => {
@@ -273,8 +305,18 @@ export default function DataUploadPage() {
 
   return (
     <div className="container mx-auto py-6 space-y-6">
-      {/* 密码验证界面 */}
-      {!isAuthenticated && (
+      {/* 数据匹配页面 */}
+      {showMatching && (
+        <DataMatchingPage
+          uploadData={parsedRecords}
+          mode={operationMode as 'update' | 'upsert'}
+          onBack={() => setShowMatching(false)}
+          onComplete={handleMatchingComplete}
+        />
+      )}
+      
+      {/* 正常上传界面 */}
+      {!showMatching && !isAuthenticated && (
         <Card className="max-w-md mx-auto">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -318,8 +360,7 @@ export default function DataUploadPage() {
         </Card>
       )}
 
-      {/* 数据上传界面 */}
-      {isAuthenticated && (
+      {!showMatching && isAuthenticated && (
         <>
           <div className="flex items-center justify-between">
             <h1 className="text-3xl font-bold">数据上传</h1>
@@ -699,7 +740,7 @@ export default function DataUploadPage() {
       )}
         </>
       )}
-      <PageNavigation />
+      {!showMatching && <PageNavigation />}
     </div>
   );
 }
