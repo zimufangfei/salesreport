@@ -263,12 +263,24 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
       const matchingRecords = databaseRecords.filter(dbRecord => {
         return Object.entries(conditions).every(([key, value]) => {
           const dbValue = dbRecord[key];
+          let compareValue = value;
+          
+          // 季度字段特殊处理：Q1 -> 1, Q2 -> 2, Q3 -> 3, Q4 -> 4
+          if (key === 'quarter' && typeof value === 'string') {
+            const quarterMap: Record<string, number> = { 'Q1': 1, 'Q2': 2, 'Q3': 3, 'Q4': 4 };
+            compareValue = quarterMap[value.toUpperCase()] ?? value;
+          }
+          
           // 处理数值类型比较
-          if (typeof value === 'number' || typeof dbValue === 'number') {
-            return Number(dbValue) === Number(value);
+          if (typeof compareValue === 'number' || typeof dbValue === 'number') {
+            const match = Number(dbValue) === Number(compareValue);
+            if (!match && uploadIndex < 3) {
+              console.log(`  字段 ${key}: 数据库值 "${dbValue}" vs 上传值 "${value}" (转换后: ${compareValue}) 不匹配`);
+            }
+            return match;
           }
           // 字符串比较（忽略前后空格）
-          const match = String(dbValue).trim() === String(value).trim();
+          const match = String(dbValue).trim() === String(compareValue).trim();
           if (!match && uploadIndex < 3) {
             console.log(`  字段 ${key}: 数据库值 "${dbValue}" vs 上传值 "${value}" 不匹配`);
           }
@@ -321,12 +333,20 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
       const matchingRecords = databaseRecords.filter(dbRecord => {
         return Object.entries(conditions).every(([key, value]) => {
           const dbValue = dbRecord[key];
+          let compareValue = value;
+          
+          // 季度字段特殊处理：Q1 -> 1, Q2 -> 2, Q3 -> 3, Q4 -> 4
+          if (key === 'quarter' && typeof value === 'string') {
+            const quarterMap: Record<string, number> = { 'Q1': 1, 'Q2': 2, 'Q3': 3, 'Q4': 4 };
+            compareValue = quarterMap[value.toUpperCase()] ?? value;
+          }
+          
           // 处理数值类型比较
-          if (typeof value === 'number' || typeof dbValue === 'number') {
-            return Number(dbValue) === Number(value);
+          if (typeof compareValue === 'number' || typeof dbValue === 'number') {
+            return Number(dbValue) === Number(compareValue);
           }
           // 字符串比较（忽略大小写和空格）
-          return String(dbValue).trim() === String(value).trim();
+          return String(dbValue).trim() === String(compareValue).trim();
         });
       });
 
