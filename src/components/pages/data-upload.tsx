@@ -135,7 +135,7 @@ export default function DataUploadPage() {
     }
   };
 
-  // 解析上传的 Excel 文件
+  // 解析上传的 Excel 文件（不做字段匹配，直接读取所有行）
   const parseFile = useCallback(async (file: File) => {
     try {
       const data = await file.arrayBuffer();
@@ -144,62 +144,12 @@ export default function DataUploadPage() {
       const worksheet = workbook.Sheets[sheetName];
       const jsonData = XLSX.utils.sheet_to_json(worksheet) as Record<string, any>[];
 
-      const records: ParsedRecord[] = [];
-
-      for (const row of jsonData) {
-        const year = Number(row['绩效年度'] || row['年度']);  // 兼容"年度"列名
-        const chinaZone = String(row['南北中国区'] || '');
-        const chinaZoneLeader = String(row['南北中国区负责人'] || '');  // 新表可能没有此列
-        const region = String(row['大区'] || row['区域'] || '');  // 兼容新旧表列名
-        const positionType = String(row['职位类别'] || '');
-        const personName = String(row['姓名'] || '');
-        const employeeId = String(row['工号'] || '');  // 工号
-        const kpiName = String(row['KPI名称'] || '');
-        const unit = String(row['单位'] || '');
-        const quarterStr = String(row['季度'] || '');
-        const targetValue = Number(row['季度目标']) || 0;
-        const actualValue = row['季度业绩'] !== null && row['季度业绩'] !== undefined && !isNaN(Number(row['季度业绩']))
-          ? Number(row['季度业绩'])
-          : null;
-
-        // 季度保持原始值 Q1-Q4
-        const quarter = quarterStr.toUpperCase() as Quarter;
-
-        // 转换 KPI名称
-        const metricType = metricTypeMap[kpiName] || '';
-
-        // 跳过无效数据
-        if (!year || !quarter || !metricType || !positionType) {
-          continue;
-        }
-
-        const dimensionType = getDimensionType(positionType);
-        const dimensionName = getDimensionName(positionType, region, personName, chinaZone);
-
-        records.push({
-          year,
-          quarter,
-          metric_type: metricType,
-          metric_name: kpiName,
-          unit,
-          china_zone: chinaZone,
-          china_zone_leader: chinaZoneLeader,
-          region,
-          position_type: positionType,
-          person_name: personName,
-          employee_id: employeeId || undefined,
-          dimension_type: dimensionType,
-          dimension_name: dimensionName,
-          target_value: targetValue,
-          actual_value: actualValue,
-        });
-      }
-
-      setParsedRecords(records);
+      // 直接保存原始数据，不做字段匹配和验证
+      setParsedRecords([]); // 不需要转换后的记录
       setRawExcelData(jsonData); // 保存原始Excel数据
       setUploadResult({ 
         success: true, 
-        message: `文件解析成功，共 ${records.length} 条数据（原始数据 ${jsonData.length} 条）` 
+        message: `文件解析成功，共 ${jsonData.length} 条数据` 
       });
     } catch (error) {
       console.error('解析错误:', error);
@@ -221,7 +171,7 @@ export default function DataUploadPage() {
 
   // 提交数据到后端
   const handleSubmit = async () => {
-    if (parsedRecords.length === 0) {
+    if (rawExcelData.length === 0) {
       setUploadResult({ success: false, message: '没有数据可上传' });
       return;
     }
@@ -384,7 +334,7 @@ export default function DataUploadPage() {
                   </Button>
                 }
               />
-              {parsedRecords.length > 0 && (
+              {rawExcelData.length > 0 && (
                 <>
                   <Button variant="outline" onClick={() => setPreviewOpen(!previewOpen)}>
                     <Eye className="mr-2 h-4 w-4" />
@@ -435,7 +385,7 @@ export default function DataUploadPage() {
             </div>
 
             {/* 操作模式选择 */}
-            {parsedRecords.length > 0 && (
+            {rawExcelData.length > 0 && (
               <div className="border rounded-lg p-4 space-y-4">
                 <div className="font-medium text-base">数据库操作模式</div>
                 <div className="grid grid-cols-3 gap-4">
@@ -682,7 +632,7 @@ export default function DataUploadPage() {
               </Card>
             )}
 
-            {parsedRecords.length > 0 && (
+            {rawExcelData.length > 0 && (
               <div className="flex justify-end">
                 <Button onClick={handleSubmit} disabled={uploading}>
                   {uploading ? '上传中...' : '确认上传'}
@@ -693,7 +643,7 @@ export default function DataUploadPage() {
         </CardContent>
       </Card>
 
-      {previewOpen && parsedRecords.length > 0 && (
+      {previewOpen && rawExcelData.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle>数据预览（前 50 条）</CardTitle>
@@ -703,44 +653,24 @@ export default function DataUploadPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>绩效年度</TableHead>
-                    <TableHead>季度</TableHead>
-                    <TableHead>KPI名称</TableHead>
-                    <TableHead>南北中国区</TableHead>
-                    <TableHead>区域</TableHead>
-                    <TableHead>职位</TableHead>
-                    <TableHead>姓名</TableHead>
-                    <TableHead>维度</TableHead>
-                    <TableHead className="text-right">季度目标</TableHead>
-                    <TableHead className="text-right">季度业绩</TableHead>
+                    {Object.keys(rawExcelData[0] || {}).map((key) => (
+                      <TableHead key={key}>{key}</TableHead>
+                    ))}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {parsedRecords.slice(0, 50).map((record, index) => (
+                  {rawExcelData.slice(0, 50).map((record, index) => (
                     <TableRow key={index}>
-                      <TableCell>{record.year}</TableCell>
-                      <TableCell>{getQuarterLabel(record.quarter)}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{getMetricLabel(record.metric_type)}</Badge>
-                      </TableCell>
-                      <TableCell>{record.china_zone}</TableCell>
-                      <TableCell>{record.region}</TableCell>
-                      <TableCell>{record.position_type}</TableCell>
-                      <TableCell>{record.person_name}</TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{record.dimension_name}</Badge>
-                      </TableCell>
-                      <TableCell className="text-right">{record.target_value}</TableCell>
-                      <TableCell className="text-right">
-                        {record.actual_value !== null ? record.actual_value : '-'}
-                      </TableCell>
+                      {Object.values(record).map((value, i) => (
+                        <TableCell key={i}>{value ?? '-'}</TableCell>
+                      ))}
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-              {parsedRecords.length > 50 && (
+              {rawExcelData.length > 50 && (
                 <p className="text-center text-sm text-muted-foreground mt-4">
-                  还有 {parsedRecords.length - 50} 条数据未显示
+                  还有 {rawExcelData.length - 50} 条数据未显示
                 </p>
               )}
             </div>
