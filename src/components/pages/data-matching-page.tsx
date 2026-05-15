@@ -129,7 +129,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
   // 初始化更新字段映射（除索引字段外的其他字段）
   useEffect(() => {
     // 只有当索引字段已经初始化完成后才执行
-    if (indexMappings.length === 0 || indexMappings.every(m => !m.dbField)) return;
+    if (indexMappings.length === 0) return;
     
     const indexDbFields = indexMappings.map(m => m.dbField).filter(Boolean);
     const otherDbFields = DATABASE_FIELDS.filter(f => !indexDbFields.includes(f.key));
@@ -573,7 +573,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
               </Button>
               <Button 
                 onClick={performMatch}
-                disabled={updateMappings.length === 0 || updateMappings.some(m => !m.uploadField || !m.dbField) || isLoading}
+                disabled={updateMappings.length === 0 || updateMappings.every(m => !m.uploadField) || isLoading}
               >
                 {isLoading ? '匹配中...' : '执行匹配'}
                 <ArrowRight className="w-4 h-4 ml-2" />
