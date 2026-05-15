@@ -208,7 +208,7 @@ export default function DatabasePage() {
   // 可排序表头
   const SortableHeader = ({ column, label }: { column: string; label: string }) => (
     <div 
-      className="flex items-center gap-1 cursor-pointer hover:text-blue-600"
+      className="flex items-center gap-1 cursor-pointer hover:text-blue-600 text-xs text-slate-700"
       onClick={() => handleSort(column)}
     >
       {label}
@@ -254,7 +254,7 @@ export default function DatabasePage() {
             <table className="min-w-full divide-y divide-slate-200">
               <thead className="bg-slate-50">
                 <tr>
-                  <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">#</th>
+                  <th className="px-2 py-2 text-left text-xs font-medium text-slate-700">#</th>
                   <th className="px-2 py-1">
                     <SortableHeader column="year" label="绩效年度" />
                     <FilterSelect column="year" options={filterOptions.years} value={filters.year} />
@@ -267,7 +267,7 @@ export default function DatabasePage() {
                     <SortableHeader column="metric_name" label="KPI名称" />
                     <FilterSelect column="metric_name" options={filterOptions.metric_names} value={filters.metric_name} />
                   </th>
-                  <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">单位</th>
+                  <th className="px-2 py-2 text-left text-xs font-medium text-slate-700">单位</th>
                   <th className="px-2 py-1">
                     <SortableHeader column="china_zone" label="南北中国区" />
                     <FilterSelect column="china_zone" options={filterOptions.china_zones} value={filters.china_zone} />
@@ -297,7 +297,7 @@ export default function DatabasePage() {
                   <th className="px-2 py-1">
                     <SortableHeader column="actual_value" label="季度业绩" />
                   </th>
-                  <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">达成率</th>
+                  <th className="px-2 py-2 text-left text-xs font-medium text-slate-700">达成率</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-slate-200">
