@@ -686,6 +686,15 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                 </Button>
               </div>
               
+              {/* 列标题 */}
+              <div className="flex items-center gap-2 px-3 mb-2">
+                <div className="w-32 text-sm font-medium text-gray-500">数据库字段</div>
+                <div className="w-20"></div>
+                <div className="w-20"></div>
+                <div className="flex-1 text-sm font-medium text-gray-500">表格字段 / 手动输入</div>
+                <div className="w-8"></div>
+              </div>
+              
               <div className="space-y-3">
                 {updateMappings.map((mapping, idx) => (
                   <div key={idx} className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg">
@@ -707,7 +716,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                     </Select>
                     
                     {/* 固定文字 */}
-                    <span className="text-gray-600 whitespace-nowrap">的值设为</span>
+                    <span className="text-gray-600 whitespace-nowrap text-sm">的值设为</span>
                     
                     {/* 值来源类型选择：字段/值 */}
                     <Select
@@ -749,7 +758,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                         onValueChange={(value) => updateUpdateMapping(idx, 'uploadField', value)}
                       >
                         <SelectTrigger className="flex-1">
-                          <SelectValue placeholder="选择上传字段" />
+                          <SelectValue placeholder="选择表格字段" />
                         </SelectTrigger>
                         <SelectContent>
                           {uploadFields.map(field => (
