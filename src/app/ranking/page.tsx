@@ -309,8 +309,8 @@ export default function RankingPage() {
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="hospital_implant">医院植入量</TabsTrigger>
-            <TabsTrigger value="new_hospital">新医院开发</TabsTrigger>
             <TabsTrigger value="channel_sales">渠道销售</TabsTrigger>
+            <TabsTrigger value="new_hospital">新医院开发</TabsTrigger>
           </TabsList>
 
           {/* 医院植入量 */}
@@ -338,31 +338,6 @@ export default function RankingPage() {
             />
           </TabsContent>
 
-          {/* 新医院开发 */}
-          <TabsContent value="new_hospital" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <RankingSection
-                title="南北中国区排名"
-                description="按达成率排名"
-                data={calculateChinaZoneRanking('new_hospital', 'achievement')}
-                getRankIcon={getRankIcon}
-              />
-              <RankingSection
-                title="大区排名"
-                description="按达成率排名"
-                data={calculateRegionRanking('new_hospital', 'achievement')}
-                getRankIcon={getRankIcon}
-              />
-            </div>
-            <RankingSection
-              title="省区经理/代表排名"
-              description="按达成率排名"
-              data={calculatePersonRanking('new_hospital', 'achievement')}
-              getRankIcon={getRankIcon}
-              showAll
-            />
-          </TabsContent>
-
           {/* 渠道销售 */}
           <TabsContent value="channel_sales" className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -383,6 +358,31 @@ export default function RankingPage() {
               title="省区经理/代表排名"
               description="按达成率排名"
               data={calculatePersonRanking('channel_sales', 'achievement')}
+              getRankIcon={getRankIcon}
+              showAll
+            />
+          </TabsContent>
+
+          {/* 新医院开发 */}
+          <TabsContent value="new_hospital" className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <RankingSection
+                title="南北中国区排名"
+                description="按达成率排名"
+                data={calculateChinaZoneRanking('new_hospital', 'achievement')}
+                getRankIcon={getRankIcon}
+              />
+              <RankingSection
+                title="大区排名"
+                description="按达成率排名"
+                data={calculateRegionRanking('new_hospital', 'achievement')}
+                getRankIcon={getRankIcon}
+              />
+            </div>
+            <RankingSection
+              title="省区经理/代表排名"
+              description="按达成率排名"
+              data={calculatePersonRanking('new_hospital', 'achievement')}
               getRankIcon={getRankIcon}
               showAll
             />
