@@ -3,9 +3,12 @@ import { getSupabaseClient } from '@/storage/database/supabase-client';
 
 export const dynamic = 'force-dynamic';
 
-const client = getSupabaseClient();
+function getClient() {
+  return getSupabaseClient();
+}
 
 export async function GET(request: NextRequest) {
+  const client = getClient();
   try {
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get('page') || '1');

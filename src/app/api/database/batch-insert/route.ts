@@ -3,7 +3,9 @@ import { getSupabaseClient } from '@/storage/database/supabase-client';
 
 export const dynamic = 'force-dynamic';
 
-const supabase = getSupabaseClient();
+function getClient() {
+  return getSupabaseClient();
+}
 
 // KPI名称到指标类型的映射
 const getMetricType = (metricName: string): string => {
@@ -58,6 +60,7 @@ const getDimensionName = (positionType: string, region: string, personName: stri
 };
 
 export async function POST(request: NextRequest) {
+  const supabase = getClient();
   try {
     const body = await request.json();
     const { records } = body;

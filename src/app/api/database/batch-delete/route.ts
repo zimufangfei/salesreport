@@ -1,21 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getSupabaseClient } from '@/storage/database/supabase-client';
 
 export const dynamic = 'force-dynamic';
 
+function getClient() {
+  return getSupabaseClient();
+}
+
 export async function POST(request: NextRequest) {
+  const supabase = getClient();
   try {
     const { ids } = await request.json();
 
     if (!ids || !Array.isArray(ids) || ids.length === 0) {
       return NextResponse.json({ success: false, error: '请提供要删除的记录ID' }, { status: 400 });
     }
-
-    // 动态导入 Supabase
-    const { createClient } = await import('@supabase/supabase-js');
-    const supabase = createClient(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_ANON_KEY!
-    );
 
     // 批量删除
     const { error, count } = await supabase

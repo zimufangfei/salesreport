@@ -3,9 +3,12 @@ import { getSupabaseClient } from '@/storage/database/supabase-client';
 
 export const dynamic = 'force-dynamic';
 
-const supabase = getSupabaseClient();
+function getClient() {
+  return getSupabaseClient();
+}
 
 export async function POST(request: NextRequest) {
+  const supabase = getClient();
   try {
     const body = await request.json();
     const { updates } = body;

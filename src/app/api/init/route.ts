@@ -3,9 +3,12 @@ import { getSupabaseClient } from '@/storage/database/supabase-client';
 
 export const dynamic = 'force-dynamic';
 
-const client = getSupabaseClient();
+function getClient() {
+  return getSupabaseClient();
+}
 
 export async function GET() {
+  const client = getClient();
   try {
     // 检查区域表是否已初始化
     const { data: existingRegions } = await client

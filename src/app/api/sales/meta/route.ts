@@ -3,10 +3,13 @@ import { getSupabaseClient } from '@/storage/database/supabase-client';
 
 export const dynamic = 'force-dynamic';
 
-const client = getSupabaseClient();
+function getClient() {
+  return getSupabaseClient();
+}
 
 // 获取元数据（年份、指标类型等）
 export async function GET() {
+  const client = getClient();
   try {
     const { data, error } = await client
       .from('sales_data')

@@ -4,7 +4,9 @@ import { getSupabaseClient } from '@/storage/database/supabase-client';
 
 export const dynamic = 'force-dynamic';
 
-const client = getSupabaseClient();
+function getClient() {
+  return getSupabaseClient();
+}
 
 interface SalesRecord {
   year: number;
@@ -30,6 +32,7 @@ interface UpdateDetail {
 }
 
 export async function POST(request: NextRequest) {
+  const client = getClient();
   try {
     const body = await request.json();
     const { records, mode } = body as { records: SalesRecord[]; mode?: 'insert' | 'update' | 'upsert' };
@@ -364,6 +367,7 @@ export async function POST(request: NextRequest) {
 
 // GET 接口：获取已上传数据统计
 export async function GET(request: NextRequest) {
+  const client = getClient();
   try {
     const { searchParams } = new URL(request.url);
     const year = searchParams.get('year');

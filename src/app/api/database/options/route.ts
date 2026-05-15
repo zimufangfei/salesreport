@@ -4,9 +4,12 @@ import { getSupabaseClient } from '@/storage/database/supabase-client';
 
 export const dynamic = 'force-dynamic';
 
-const client = getSupabaseClient();
+function getClient() {
+  return getSupabaseClient();
+}
 
 export async function GET(request: NextRequest) {
+  const client = getClient();
   try {
     // 获取各字段的唯一值列表
     const [yearsRes, quartersRes, metricsRes, zonesRes, regionsRes, positionsRes, namesRes, dimTypesRes] = await Promise.all([
