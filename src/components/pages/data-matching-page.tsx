@@ -335,6 +335,10 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
     try {
       const updates: any[] = [];
       const inserts: any[] = [];
+      
+      // 记录原始数据用于撤销
+      const originalRecords: any[] = [];
+      const insertedIds: number[] = [];
 
       // 处理匹配到的记录：执行更新
       matchResults.matched.forEach(({ upload, database }) => {
@@ -350,6 +354,8 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
             }
           });
           if (Object.keys(updateData).length > 1) {
+            // 保存原始记录用于撤销
+            originalRecords.push({ ...dbRecord });
             updates.push(updateData);
           }
         });
@@ -399,12 +405,31 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
         if (!result.success) {
           throw new Error(result.error || '插入失败');
         }
+        // 记录插入的记录ID
+        if (result.data) {
+          result.data.forEach((record: any) => {
+            if (record.id) {
+              insertedIds.push(record.id);
+            }
+          });
+        }
       }
+
+      // 构建操作记录用于撤销
+      const operationRecord = {
+        type: mode as 'update' | 'upsert',
+        timestamp: Date.now(),
+        originalRecords,
+        insertedIds,
+        updatedCount: updates.length,
+        insertedCount: inserts.length,
+      };
 
       onComplete({
         success: true,
         updatedCount: updates.length,
         insertedCount: inserts.length,
+        operationRecord,
       });
     } catch (error: any) {
       onComplete({

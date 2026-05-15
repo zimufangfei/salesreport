@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, Trash2, Eye, Lock, Key } from 'lucide-react';
+import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, Trash2, Eye, Lock, Key, Undo2 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { PageNavigation } from '@/components/ui/page-navigation';
 import { ChangePasswordDialog } from '@/components/ui/change-password-dialog';
@@ -69,6 +69,15 @@ export default function DataUploadPage() {
   
   // 是否进入匹配流程
   const [showMatching, setShowMatching] = useState(false);
+
+  // 撤销功能：保存最近一次修改的信息
+  const [lastOperation, setLastOperation] = useState<{
+    type: 'update' | 'insert' | 'upsert';
+    timestamp: number;
+    updatedRecords?: { id: number; originalData: Record<string, any> }[];
+    insertedIds?: number[];
+  } | null>(null);
+  const [undoing, setUndoing] = useState(false);
 
   // 默认密码和存储键
   const DEFAULT_PASSWORD = '226231';
@@ -230,6 +239,12 @@ export default function DataUploadPage() {
           skipped: 0,
         },
       });
+      
+      // 保存操作记录用于撤销
+      if (result.operationRecord) {
+        setLastOperation(result.operationRecord);
+      }
+      
       // 清空数据
       setFile(null);
       setParsedRecords([]);
@@ -245,6 +260,84 @@ export default function DataUploadPage() {
     setParsedRecords([]);
     setRawExcelData([]);
     setUploadResult(null);
+  };
+
+  // 撤销上次更改
+  const handleUndo = async () => {
+    if (!lastOperation || undoing) return;
+    
+    setUndoing(true);
+    try {
+      if (lastOperation.type === 'insert' && lastOperation.insertedIds?.length) {
+        // 撤销插入：删除插入的记录
+        const response = await fetch('/api/database/batch-delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids: lastOperation.insertedIds }),
+        });
+        const result = await response.json();
+        if (result.success) {
+          setUploadResult({ success: true, message: `撤销成功：已删除 ${result.deletedCount || lastOperation.insertedIds.length} 条记录` });
+          setLastOperation(null);
+        } else {
+          setUploadResult({ success: false, message: `撤销失败：${result.error || '未知错误'}` });
+        }
+      } else if (lastOperation.type === 'update' && lastOperation.updatedRecords?.length) {
+        // 撤销更新：恢复原始值
+        const updates = lastOperation.updatedRecords.map(r => ({
+          id: r.id,
+          ...r.originalData
+        }));
+        const response = await fetch('/api/database/batch-update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ updates, isUndo: true }),
+        });
+        const result = await response.json();
+        if (result.success) {
+          setUploadResult({ success: true, message: `撤销成功：已恢复 ${result.successCount || lastOperation.updatedRecords.length} 条记录` });
+          setLastOperation(null);
+        } else {
+          setUploadResult({ success: false, message: `撤销失败：${result.error || '未知错误'}` });
+        }
+      } else if (lastOperation.type === 'upsert') {
+        // 撤销 upsert：同时撤销插入和更新
+        let message = '';
+        if (lastOperation.insertedIds?.length) {
+          const delResponse = await fetch('/api/database/batch-delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ids: lastOperation.insertedIds }),
+          });
+          const delResult = await delResponse.json();
+          if (delResult.success) {
+            message += `已删除 ${delResult.deletedCount || lastOperation.insertedIds.length} 条插入记录`;
+          }
+        }
+        if (lastOperation.updatedRecords?.length) {
+          const updates = lastOperation.updatedRecords.map(r => ({
+            id: r.id,
+            ...r.originalData
+          }));
+          const updResponse = await fetch('/api/database/batch-update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ updates, isUndo: true }),
+          });
+          const updResult = await updResponse.json();
+          if (updResult.success) {
+            message += (message ? '，' : '') + `已恢复 ${updResult.successCount || lastOperation.updatedRecords.length} 条更新记录`;
+          }
+        }
+        setUploadResult({ success: true, message: `撤销成功：${message || '无操作'}` });
+        setLastOperation(null);
+      }
+    } catch (error) {
+      console.error('撤销失败:', error);
+      setUploadResult({ success: false, message: '撤销失败：网络错误' });
+    } finally {
+      setUndoing(false);
+    }
   };
 
   // 获取指标显示名称
@@ -324,6 +417,12 @@ export default function DataUploadPage() {
           <div className="flex items-center justify-between">
             <h1 className="text-3xl font-bold">数据上传</h1>
             <div className="flex gap-2">
+              {lastOperation && (
+                <Button variant="outline" onClick={handleUndo} disabled={undoing}>
+                  <Undo2 className="mr-2 h-4 w-4" />
+                  {undoing ? '撤销中...' : '撤销上次更改'}
+                </Button>
+              )}
               <ChangePasswordDialog
                 currentPassword={currentPassword}
                 onChangePassword={handleChangePassword}
