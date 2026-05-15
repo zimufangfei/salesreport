@@ -4,7 +4,11 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Database, RefreshCw, Download, ChevronLeft, ChevronRight, ChevronDown, Filter, X, Lock, KeyRound } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Database, RefreshCw, Download, ChevronLeft, ChevronRight, ChevronDown, Filter, X, Lock, KeyRound, Pencil, Trash2, PencilIcon } from 'lucide-react';
 import { formatNumber } from '@/lib/utils';
 import { PageNavigation } from '@/components/ui/page-navigation';
 import { ChangePasswordDialog } from '@/components/ui/change-password-dialog';
@@ -70,6 +74,71 @@ export default function DatabasePage() {
     return true;
   };
   
+  // 编辑记录处理
+  const handleEdit = (record: SalesRecord) => {
+    setEditingRecord({ ...record });
+    setShowEditDialog(true);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingRecord) return;
+    setSaving(true);
+    try {
+      const response = await fetch(`/api/database/${editingRecord.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(editingRecord),
+      });
+      const result = await response.json();
+      if (result.success) {
+        setShowEditDialog(false);
+        setEditingRecord(null);
+        fetchData();
+      } else {
+        alert('保存失败: ' + (result.error || '未知错误'));
+      }
+    } catch (error) {
+      alert('保存失败');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // 删除记录处理
+  const handleDelete = (record: SalesRecord) => {
+    setDeletingRecord(record);
+    setDeletePassword('');
+    setDeletePasswordError('');
+    setShowDeleteDialog(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (deletePassword !== currentPassword) {
+      setDeletePasswordError('密码错误');
+      return;
+    }
+    if (!deletingRecord) return;
+    setDeleting(true);
+    try {
+      const response = await fetch(`/api/database/${deletingRecord.id}`, {
+        method: 'DELETE',
+      });
+      const result = await response.json();
+      if (result.success) {
+        setShowDeleteDialog(false);
+        setDeletingRecord(null);
+        setDeletePassword('');
+        fetchData();
+      } else {
+        alert('删除失败: ' + (result.error || '未知错误'));
+      }
+    } catch (error) {
+      alert('删除失败');
+    } finally {
+      setDeleting(false);
+    }
+  };
+  
   const [data, setData] = useState<SalesRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [totalCount, setTotalCount] = useState(0);
@@ -109,6 +178,16 @@ export default function DatabasePage() {
     person_name: '',
     dimension_type: ''
   });
+
+  // 编辑和删除状态
+  const [editingRecord, setEditingRecord] = useState<SalesRecord | null>(null);
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [deletingRecord, setDeletingRecord] = useState<SalesRecord | null>(null);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deletePasswordError, setDeletePasswordError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   // 密码验证处理
   const handlePasswordSubmit = (e: React.FormEvent) => {
@@ -445,18 +524,19 @@ export default function DatabasePage() {
                     <SortableHeader column="actual_value" label="季度业绩" />
                   </th>
                   <th className="px-2 py-2 text-left text-xs font-medium text-slate-700">达成率</th>
+                  <th className="px-2 py-2 text-left text-xs font-medium text-slate-700">操作</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-slate-200">
                 {loading ? (
                   <tr>
-                    <td colSpan={14} className="px-4 py-8 text-center text-slate-500">
+                    <td colSpan={15} className="px-4 py-8 text-center text-slate-500">
                       加载中...
                     </td>
                   </tr>
                 ) : data.length === 0 ? (
                   <tr>
-                    <td colSpan={14} className="px-4 py-8 text-center text-slate-500">
+                    <td colSpan={15} className="px-4 py-8 text-center text-slate-500">
                       暂无数据
                     </td>
                   </tr>
@@ -490,6 +570,26 @@ export default function DatabasePage() {
                               {rate}%
                             </span>
                           ) : '-'}
+                        </td>
+                        <td className="px-2 py-2 text-xs">
+                          <div className="flex items-center gap-1">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-6 px-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                              onClick={() => handleEdit(row)}
+                            >
+                              <Pencil className="h-3 w-3" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-6 px-2 text-red-600 hover:text-red-800 hover:bg-red-50"
+                              onClick={() => handleDelete(row)}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -547,6 +647,103 @@ export default function DatabasePage() {
         open={showChangePassword}
         onOpenChange={setShowChangePassword}
       />
+      
+      {/* 编辑对话框 */}
+      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>编辑记录</DialogTitle>
+          </DialogHeader>
+          {editingRecord && (
+            <div className="grid grid-cols-2 gap-4 py-4">
+              <div className="space-y-2">
+                <Label>绩效年度</Label>
+                <Input value={editingRecord.year} onChange={(e) => setEditingRecord({...editingRecord, year: Number(e.target.value)})} type="number" />
+              </div>
+              <div className="space-y-2">
+                <Label>季度</Label>
+                <Select value={String(editingRecord.quarter)} onValueChange={(v) => setEditingRecord({...editingRecord, quarter: Number(v)})}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">Q1</SelectItem>
+                    <SelectItem value="2">Q2</SelectItem>
+                    <SelectItem value="3">Q3</SelectItem>
+                    <SelectItem value="4">Q4</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>KPI名称</Label>
+                <Select value={editingRecord.metric_name || ''} onValueChange={(v) => setEditingRecord({...editingRecord, metric_name: v})}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="医院植入量-PFO">医院植入量-PFO</SelectItem>
+                    <SelectItem value="渠道销售">渠道销售</SelectItem>
+                    <SelectItem value="新医院开发-PFO">新医院开发-PFO</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>职位类别</Label>
+                <Input value={editingRecord.position_type || ''} onChange={(e) => setEditingRecord({...editingRecord, position_type: e.target.value})} />
+              </div>
+              <div className="space-y-2">
+                <Label>区域</Label>
+                <Input value={editingRecord.region || ''} onChange={(e) => setEditingRecord({...editingRecord, region: e.target.value})} />
+              </div>
+              <div className="space-y-2">
+                <Label>南北中国区</Label>
+                <Input value={editingRecord.china_zone || ''} onChange={(e) => setEditingRecord({...editingRecord, china_zone: e.target.value})} />
+              </div>
+              <div className="space-y-2">
+                <Label>姓名</Label>
+                <Input value={editingRecord.person_name || ''} onChange={(e) => setEditingRecord({...editingRecord, person_name: e.target.value})} />
+              </div>
+              <div className="space-y-2">
+                <Label>单位</Label>
+                <Input value={editingRecord.unit || ''} onChange={(e) => setEditingRecord({...editingRecord, unit: e.target.value})} />
+              </div>
+              <div className="space-y-2">
+                <Label>季度目标</Label>
+                <Input value={editingRecord.target_value || ''} onChange={(e) => setEditingRecord({...editingRecord, target_value: Number(e.target.value)})} type="number" />
+              </div>
+              <div className="space-y-2">
+                <Label>季度业绩</Label>
+                <Input value={editingRecord.actual_value || ''} onChange={(e) => setEditingRecord({...editingRecord, actual_value: Number(e.target.value)})} type="number" />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowEditDialog(false)}>取消</Button>
+            <Button onClick={handleSaveEdit}>保存</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      {/* 删除确认对话框 */}
+      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>确认删除</DialogTitle>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <p className="text-sm text-slate-600">确定要删除这条记录吗？此操作不可撤销。</p>
+            <div className="space-y-2">
+              <Label>请输入数据库访问密码确认</Label>
+              <Input 
+                type="password" 
+                value={deletePassword} 
+                onChange={(e) => setDeletePassword(e.target.value)}
+                placeholder="请输入密码"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setShowDeleteDialog(false); setDeletePassword(''); }}>取消</Button>
+            <Button variant="destructive" onClick={handleConfirmDelete}>确认删除</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
