@@ -34,5 +34,5 @@ export function getPreviousQuarter(): { year: number; quarter: number } {
 export function formatNumber(num: number | null | undefined): string {
   if (num === null || num === undefined) return '-';
   if (num === 0) return '0';
-  return num.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+  return num.toLocaleString('zh-CN', { maximumFractionDigits: 0 });
 }
