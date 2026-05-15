@@ -54,6 +54,7 @@ export default function DataUploadPage() {
   const [passwordError, setPasswordError] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [parsedRecords, setParsedRecords] = useState<ParsedRecord[]>([]);
+  const [rawExcelData, setRawExcelData] = useState<Record<string, any>[]>([]); // 原始Excel数据
   const [uploading, setUploading] = useState(false);
   const [uploadResult, setUploadResult] = useState<UploadResult | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -191,6 +192,7 @@ export default function DataUploadPage() {
       }
 
       setParsedRecords(records);
+      setRawExcelData(jsonData); // 保存原始Excel数据
       setUploadResult({ 
         success: true, 
         message: `文件解析成功，共 ${records.length} 条数据（原始数据 ${jsonData.length} 条）` 
@@ -199,6 +201,7 @@ export default function DataUploadPage() {
       console.error('解析错误:', error);
       setUploadResult({ success: false, message: '文件解析失败，请检查文件格式' });
       setParsedRecords([]);
+      setRawExcelData([]);
     }
   }, []);
 
@@ -276,6 +279,7 @@ export default function DataUploadPage() {
       // 清空数据
       setFile(null);
       setParsedRecords([]);
+      setRawExcelData([]);
     } else {
       setUploadResult({ success: false, message: result.error || '处理失败' });
     }
@@ -285,6 +289,7 @@ export default function DataUploadPage() {
   const handleClear = () => {
     setFile(null);
     setParsedRecords([]);
+    setRawExcelData([]);
     setUploadResult(null);
   };
 
@@ -308,7 +313,7 @@ export default function DataUploadPage() {
       {/* 数据匹配页面 */}
       {showMatching && (
         <DataMatchingPage
-          uploadData={parsedRecords}
+          uploadData={rawExcelData}
           mode={operationMode as 'update' | 'upsert'}
           onBack={() => setShowMatching(false)}
           onComplete={handleMatchingComplete}

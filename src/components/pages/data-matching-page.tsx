@@ -41,6 +41,21 @@ const DATABASE_FIELDS = [
   { key: 'unit', label: '单位', type: 'string' },
 ];
 
+// 上传表格列名到数据库字段的映射（用于自动匹配）
+const UPLOAD_COLUMN_MAPPING: Record<string, string> = {
+  '绩效年度': 'year',
+  '季度': 'quarter',
+  'KPI名称': 'metric_name',
+  '姓名': 'person_name',
+  '大区': 'region',
+  '区域': 'region',
+  '职位类别': 'position_type',
+  '南北中国区': 'china_zone',
+  '季度目标': 'target_value',
+  '季度业绩': 'actual_value',
+  '单位': 'unit',
+};
+
 // 默认索引字段（数据库字段key）
 const DEFAULT_INDEX_FIELDS = ['year', 'quarter', 'metric_name', 'person_name'];
 
@@ -94,12 +109,18 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
   // 初始化索引字段映射
   useEffect(() => {
     const mappings: FieldMapping[] = DEFAULT_INDEX_FIELDS.map(dbField => {
-      // 尝试自动匹配上传字段
-      const uploadField = uploadFields.find(f => 
-        f.toLowerCase() === dbField.toLowerCase() ||
-        f.toLowerCase().includes(dbField.toLowerCase()) ||
-        dbField.toLowerCase().includes(f.toLowerCase())
-      ) || '';
+      // 先通过映射表找到对应的上传字段
+      const mappedUploadField = Object.entries(UPLOAD_COLUMN_MAPPING)
+        .find(([_, db]) => db === dbField)?.[0] || '';
+      
+      // 检查上传数据中是否存在该字段
+      const uploadField = uploadFields.includes(mappedUploadField) 
+        ? mappedUploadField 
+        : uploadFields.find(f => 
+            f.toLowerCase() === dbField.toLowerCase() ||
+            f.toLowerCase().includes(dbField.toLowerCase()) ||
+            dbField.toLowerCase().includes(f.toLowerCase())
+          ) || '';
       return { uploadField, dbField };
     });
     setIndexMappings(mappings);
@@ -111,11 +132,18 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
     const otherDbFields = DATABASE_FIELDS.filter(f => !indexDbFields.includes(f.key));
     
     const mappings: FieldMapping[] = otherDbFields.map(field => {
-      const uploadField = uploadFields.find(f => 
-        f.toLowerCase() === field.key.toLowerCase() ||
-        f.toLowerCase().includes(field.key.toLowerCase()) ||
-        field.key.toLowerCase().includes(f.toLowerCase())
-      ) || '';
+      // 先通过映射表找到对应的上传字段
+      const mappedUploadField = Object.entries(UPLOAD_COLUMN_MAPPING)
+        .find(([_, db]) => db === field.key)?.[0] || '';
+      
+      // 检查上传数据中是否存在该字段
+      const uploadField = uploadFields.includes(mappedUploadField)
+        ? mappedUploadField
+        : uploadFields.find(f => 
+            f.toLowerCase() === field.key.toLowerCase() ||
+            f.toLowerCase().includes(field.key.toLowerCase()) ||
+            field.key.toLowerCase().includes(f.toLowerCase())
+          ) || '';
       return { uploadField, dbField: field.key };
     }).filter(m => m.uploadField !== ''); // 只保留有匹配的字段
     
