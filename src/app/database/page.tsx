@@ -4,9 +4,10 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Database, RefreshCw, Download, ChevronLeft, ChevronRight, Filter, X } from 'lucide-react';
+import { Database, RefreshCw, Download, ChevronLeft, ChevronRight, Filter, X, Lock, KeyRound } from 'lucide-react';
 import { formatNumber } from '@/lib/utils';
 import { PageNavigation } from '@/components/ui/page-navigation';
+import { ChangePasswordDialog } from '@/components/ui/change-password-dialog';
 
 interface SalesRecord {
   id: number;
@@ -41,6 +42,13 @@ interface FilterOptions {
 }
 
 export default function DatabasePage() {
+  // 密码验证状态
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [password, setPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('226230');
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  
   const [data, setData] = useState<SalesRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [totalCount, setTotalCount] = useState(0);
@@ -80,6 +88,27 @@ export default function DatabasePage() {
     person_name: '',
     dimension_type: ''
   });
+
+  // 密码验证处理
+  const handlePasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (password === currentPassword) {
+      setIsAuthenticated(true);
+      setPasswordError('');
+    } else {
+      setPasswordError('密码错误，请重新输入');
+    }
+  };
+
+  // 修改密码处理
+  const handleChangePassword = (oldPassword: string, newPassword: string) => {
+    if (oldPassword === currentPassword) {
+      setCurrentPassword(newPassword);
+      setShowChangePassword(false);
+      return true;
+    }
+    return false;
+  };
 
   // 获取筛选选项
   const fetchFilterOptions = async () => {
@@ -126,12 +155,16 @@ export default function DatabasePage() {
   };
 
   useEffect(() => {
-    fetchFilterOptions();
-  }, []);
+    if (isAuthenticated) {
+      fetchFilterOptions();
+    }
+  }, [isAuthenticated]);
 
   useEffect(() => {
-    fetchData();
-  }, [page, pageSize, sortBy, sortOrder, filters]);
+    if (isAuthenticated) {
+      fetchData();
+    }
+  }, [isAuthenticated, page, pageSize, sortBy, sortOrder, filters]);
 
   // 清除所有筛选
   const clearAllFilters = () => {
@@ -218,6 +251,46 @@ export default function DatabasePage() {
     </div>
   );
 
+  // 密码验证界面
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-slate-50 p-4 md:p-6">
+        <div className="max-w-md mx-auto mt-20">
+          <Card>
+            <CardHeader className="text-center">
+              <div className="mx-auto mb-4 w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
+                <Lock className="w-6 h-6 text-blue-600" />
+              </div>
+              <CardTitle>数据库访问验证</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handlePasswordSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">请输入访问密码</label>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="请输入密码"
+                    autoFocus
+                  />
+                </div>
+                {passwordError && (
+                  <p className="text-sm text-red-600">{passwordError}</p>
+                )}
+                <Button type="submit" className="w-full">
+                  验证密码
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+        <PageNavigation />
+      </div>
+    );
+  }
+
   return (
     <div className="container mx-auto px-4 py-6 space-y-6">
       {/* 标题和操作栏 */}
@@ -230,6 +303,10 @@ export default function DatabasePage() {
           </Badge>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setShowChangePassword(true)}>
+            <KeyRound className="h-4 w-4 mr-1" />
+            修改密码
+          </Button>
           {hasActiveFilters && (
             <Button variant="ghost" size="sm" onClick={clearAllFilters} className="text-red-600">
               <X className="h-4 w-4 mr-1" />
@@ -396,6 +473,12 @@ export default function DatabasePage() {
         </CardContent>
       </Card>
       <PageNavigation />
+      <ChangePasswordDialog
+        currentPassword={currentPassword}
+        onChangePassword={handleChangePassword}
+        open={showChangePassword}
+        onOpenChange={setShowChangePassword}
+      />
     </div>
   );
 }

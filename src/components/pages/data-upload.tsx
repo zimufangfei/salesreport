@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,9 +8,10 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, Trash2, Eye, Lock } from 'lucide-react';
+import { Upload, FileSpreadsheet, CheckCircle, AlertCircle, Trash2, Eye, Lock, Key } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { PageNavigation } from '@/components/ui/page-navigation';
+import { ChangePasswordDialog } from '@/components/ui/change-password-dialog';
 
 interface ParsedRecord {
   year: number;
@@ -58,18 +59,42 @@ export default function DataUploadPage() {
   
   // 操作模式: insert | update | upsert
   const [operationMode, setOperationMode] = useState<'insert' | 'update' | 'upsert'>('upsert');
+  
+  // 修改密码对话框
+  const [showChangePassword, setShowChangePassword] = useState(false);
 
-  // 默认密码
+  // 默认密码和存储键
   const DEFAULT_PASSWORD = '226231';
+  const STORAGE_KEY = 'upload_password';
+
+  // 获取当前密码
+  const [currentPassword, setCurrentPassword] = useState(DEFAULT_PASSWORD);
+  
+  useEffect(() => {
+    const savedPassword = localStorage.getItem(STORAGE_KEY);
+    if (savedPassword) {
+      setCurrentPassword(savedPassword);
+    }
+  }, []);
 
   // 验证密码
   const handlePasswordSubmit = () => {
-    if (password === DEFAULT_PASSWORD) {
+    if (password === currentPassword) {
       setIsAuthenticated(true);
       setPasswordError('');
     } else {
       setPasswordError('密码错误，请重新输入');
     }
+  };
+  
+  // 修改密码
+  const handleChangePassword = (oldPassword: string, newPassword: string) => {
+    if (oldPassword !== currentPassword) {
+      return false;
+    }
+    localStorage.setItem(STORAGE_KEY, newPassword);
+    setCurrentPassword(newPassword);
+    return true;
   };
 
   // KPI名称映射到 metric_type
@@ -261,7 +286,7 @@ export default function DataUploadPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
+            <div className="space-y-3">
               <div className="space-y-2">
                 <Label htmlFor="password">密码</Label>
                 <Input
@@ -279,6 +304,15 @@ export default function DataUploadPage() {
               <Button onClick={handlePasswordSubmit} className="w-full">
                 验证密码
               </Button>
+              <ChangePasswordDialog
+                currentPassword={currentPassword}
+                onChangePassword={handleChangePassword}
+                trigger={
+                  <Button variant="link" className="w-full text-muted-foreground">
+                    修改密码
+                  </Button>
+                }
+              />
             </div>
           </CardContent>
         </Card>
@@ -290,6 +324,16 @@ export default function DataUploadPage() {
           <div className="flex items-center justify-between">
             <h1 className="text-3xl font-bold">数据上传</h1>
             <div className="flex gap-2">
+              <ChangePasswordDialog
+                currentPassword={currentPassword}
+                onChangePassword={handleChangePassword}
+                trigger={
+                  <Button variant="outline">
+                    <Key className="mr-2 h-4 w-4" />
+                    修改密码
+                  </Button>
+                }
+              />
               {parsedRecords.length > 0 && (
                 <>
                   <Button variant="outline" onClick={() => setPreviewOpen(!previewOpen)}>
