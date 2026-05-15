@@ -189,7 +189,7 @@ export function formatRate(rate: number | null | undefined): string {
   if (rate === null || rate === undefined) {
     return '-';
   }
-  return `${(rate * 100).toFixed(1)}%`;
+  return `${Math.round(rate * 100)}%`;
 }
 
 // 计算达成率评级
