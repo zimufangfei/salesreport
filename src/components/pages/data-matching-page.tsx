@@ -1,10 +1,8 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -13,7 +11,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
@@ -44,7 +41,7 @@ const DATABASE_FIELDS = [
   { key: 'unit', label: '单位', type: 'string' },
 ];
 
-// 默认索引字段
+// 默认索引字段（数据库字段key）
 const DEFAULT_INDEX_FIELDS = ['year', 'quarter', 'metric_name', 'person_name'];
 
 interface UploadRecord {
@@ -63,17 +60,20 @@ interface DataMatchingPageProps {
   onComplete: (result: any) => void;
 }
 
+// 字段映射对
+interface FieldMapping {
+  uploadField: string;
+  dbField: string;
+}
+
 export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataMatchingPageProps) {
-  const router = useRouter();
-  const [step, setStep] = useState(1); // 1: 索引字段选择, 2: 修改字段选择, 3: 预览确认
+  const [step, setStep] = useState(1); // 1: 索引字段设置, 2: 更新字段设置, 3: 预览确认
   
-  // 索引字段状态
-  const [indexFields, setIndexFields] = useState<string[]>(DEFAULT_INDEX_FIELDS);
-  const [indexFieldMappings, setIndexFieldMappings] = useState<Record<string, string>>({});
+  // 索引字段映射列表（左：上传字段，右：数据库字段）
+  const [indexMappings, setIndexMappings] = useState<FieldMapping[]>([]);
   
-  // 修改字段状态
-  const [modifyFields, setModifyFields] = useState<string[]>(['target_value', 'actual_value']);
-  const [modifyFieldMappings, setModifyFieldMappings] = useState<Record<string, string>>({});
+  // 更新字段映射列表
+  const [updateMappings, setUpdateMappings] = useState<FieldMapping[]>([]);
   
   // 数据库数据
   const [databaseRecords, setDatabaseRecords] = useState<DatabaseRecord[]>([]);
@@ -91,37 +91,36 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
     return Object.keys(uploadData[0]);
   }, [uploadData]);
 
-  // 初始化字段映射
+  // 初始化索引字段映射
   useEffect(() => {
-    const mappings: Record<string, string> = {};
-    indexFields.forEach(field => {
-      // 尝试自动匹配同名或相似字段
+    const mappings: FieldMapping[] = DEFAULT_INDEX_FIELDS.map(dbField => {
+      // 尝试自动匹配上传字段
       const uploadField = uploadFields.find(f => 
-        f.toLowerCase() === field.toLowerCase() ||
-        f.toLowerCase().includes(field.toLowerCase()) ||
-        field.toLowerCase().includes(f.toLowerCase())
-      );
-      if (uploadField) {
-        mappings[field] = uploadField;
-      }
+        f.toLowerCase() === dbField.toLowerCase() ||
+        f.toLowerCase().includes(dbField.toLowerCase()) ||
+        dbField.toLowerCase().includes(f.toLowerCase())
+      ) || '';
+      return { uploadField, dbField };
     });
-    setIndexFieldMappings(mappings);
-  }, [indexFields, uploadFields]);
+    setIndexMappings(mappings);
+  }, [uploadFields]);
 
+  // 初始化更新字段映射（除索引字段外的其他字段）
   useEffect(() => {
-    const mappings: Record<string, string> = {};
-    modifyFields.forEach(field => {
+    const indexDbFields = indexMappings.map(m => m.dbField);
+    const otherDbFields = DATABASE_FIELDS.filter(f => !indexDbFields.includes(f.key));
+    
+    const mappings: FieldMapping[] = otherDbFields.map(field => {
       const uploadField = uploadFields.find(f => 
-        f.toLowerCase() === field.toLowerCase() ||
-        f.toLowerCase().includes(field.toLowerCase()) ||
-        field.toLowerCase().includes(f.toLowerCase())
-      );
-      if (uploadField) {
-        mappings[field] = uploadField;
-      }
-    });
-    setModifyFieldMappings(mappings);
-  }, [modifyFields, uploadFields]);
+        f.toLowerCase() === field.key.toLowerCase() ||
+        f.toLowerCase().includes(field.key.toLowerCase()) ||
+        field.key.toLowerCase().includes(f.toLowerCase())
+      ) || '';
+      return { uploadField, dbField: field.key };
+    }).filter(m => m.uploadField !== ''); // 只保留有匹配的字段
+    
+    setUpdateMappings(mappings);
+  }, [indexMappings, uploadFields]);
 
   // 获取数据库数据
   useEffect(() => {
@@ -142,6 +141,40 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
     fetchData();
   }, []);
 
+  // 添加索引字段映射
+  const addIndexMapping = () => {
+    setIndexMappings([...indexMappings, { uploadField: '', dbField: '' }]);
+  };
+
+  // 更新索引字段映射
+  const updateIndexMapping = (index: number, field: 'uploadField' | 'dbField', value: string) => {
+    const newMappings = [...indexMappings];
+    newMappings[index][field] = value;
+    setIndexMappings(newMappings);
+  };
+
+  // 删除索引字段映射
+  const removeIndexMapping = (index: number) => {
+    setIndexMappings(indexMappings.filter((_, i) => i !== index));
+  };
+
+  // 添加更新字段映射
+  const addUpdateMapping = () => {
+    setUpdateMappings([...updateMappings, { uploadField: '', dbField: '' }]);
+  };
+
+  // 更新字段映射
+  const updateUpdateMapping = (index: number, field: 'uploadField' | 'dbField', value: string) => {
+    const newMappings = [...updateMappings];
+    newMappings[index][field] = value;
+    setUpdateMappings(newMappings);
+  };
+
+  // 删除更新字段映射
+  const removeUpdateMapping = (index: number) => {
+    setUpdateMappings(updateMappings.filter((_, i) => i !== index));
+  };
+
   // 执行匹配
   const performMatch = () => {
     const matched: { upload: UploadRecord; database: DatabaseRecord[] }[] = [];
@@ -152,9 +185,8 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
       const conditions: Record<string, any> = {};
       let allConditionsMet = true;
 
-      indexFields.forEach(dbField => {
-        const uploadField = indexFieldMappings[dbField];
-        if (uploadField && uploadRecord[uploadField] !== undefined) {
+      indexMappings.forEach(({ uploadField, dbField }) => {
+        if (uploadField && dbField && uploadRecord[uploadField] !== undefined) {
           conditions[dbField] = uploadRecord[uploadField];
         } else {
           allConditionsMet = false;
@@ -169,7 +201,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
       // 在数据库中查找匹配记录
       const matchingRecords = databaseRecords.filter(dbRecord => {
         return Object.entries(conditions).every(([key, value]) => {
-          return dbRecord[key] == value; // 使用 == 而非 === 以允许类型转换
+          return dbRecord[key] == value;
         });
       });
 
@@ -194,9 +226,8 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
       matchResults.matched.forEach(({ upload, database }) => {
         database.forEach(dbRecord => {
           const updateData: any = { id: dbRecord.id };
-          modifyFields.forEach(dbField => {
-            const uploadField = modifyFieldMappings[dbField];
-            if (uploadField && upload[uploadField] !== undefined) {
+          updateMappings.forEach(({ uploadField, dbField }) => {
+            if (uploadField && dbField && upload[uploadField] !== undefined) {
               updateData[dbField] = upload[uploadField];
             }
           });
@@ -210,9 +241,8 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
       if (mode === 'upsert') {
         matchResults.unmatched.forEach(upload => {
           const insertData: any = {};
-          [...indexFields, ...modifyFields].forEach(dbField => {
-            const uploadField = indexFieldMappings[dbField] || modifyFieldMappings[dbField];
-            if (uploadField && upload[uploadField] !== undefined) {
+          [...indexMappings, ...updateMappings].forEach(({ uploadField, dbField }) => {
+            if (uploadField && dbField && upload[uploadField] !== undefined) {
               insertData[dbField] = upload[uploadField];
             }
           });
@@ -263,39 +293,11 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
     }
   };
 
-  // 添加索引字段
-  const addIndexField = (field: string) => {
-    if (!indexFields.includes(field)) {
-      setIndexFields([...indexFields, field]);
-    }
-  };
-
-  // 移除索引字段
-  const removeIndexField = (field: string) => {
-    setIndexFields(indexFields.filter(f => f !== field));
-    const newMappings = { ...indexFieldMappings };
-    delete newMappings[field];
-    setIndexFieldMappings(newMappings);
-  };
-
-  // 添加修改字段
-  const addModifyField = (field: string) => {
-    if (!modifyFields.includes(field)) {
-      setModifyFields([...modifyFields, field]);
-    }
-  };
-
-  // 移除修改字段
-  const removeModifyField = (field: string) => {
-    setModifyFields(modifyFields.filter(f => f !== field));
-    const newMappings = { ...modifyFieldMappings };
-    delete newMappings[field];
-    setModifyFieldMappings(newMappings);
-  };
-
-  // 可选择的字段（未被选中的）
-  const availableIndexFields = DATABASE_FIELDS.filter(f => !indexFields.includes(f.key));
-  const availableModifyFields = DATABASE_FIELDS.filter(f => !modifyFields.includes(f.key));
+  // 获取已使用的字段（用于排除）
+  const usedIndexDbFields = indexMappings.map(m => m.dbField).filter(Boolean);
+  const usedIndexUploadFields = indexMappings.map(m => m.uploadField).filter(Boolean);
+  const usedUpdateDbFields = updateMappings.map(m => m.dbField).filter(Boolean);
+  const usedUpdateUploadFields = updateMappings.map(m => m.uploadField).filter(Boolean);
 
   return (
     <div className="space-y-6">
@@ -313,104 +315,107 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
         ))}
       </div>
       <div className="flex justify-center space-x-8 text-sm">
-        <span className={step === 1 ? 'text-blue-600 font-medium' : 'text-gray-500'}>选择索引字段</span>
-        <span className={step === 2 ? 'text-blue-600 font-medium' : 'text-gray-500'}>选择修改字段</span>
+        <span className={step === 1 ? 'text-blue-600 font-medium' : 'text-gray-500'}>索引字段设置</span>
+        <span className={step === 2 ? 'text-blue-600 font-medium' : 'text-gray-500'}>更新字段设置</span>
         <span className={step === 3 ? 'text-blue-600 font-medium' : 'text-gray-500'}>预览确认</span>
       </div>
 
-      {/* 步骤1: 选择索引字段 */}
+      {/* 步骤1: 索引字段设置 */}
       {step === 1 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Database className="w-5 h-5" />
-              步骤1: 选择索引字段
+              步骤1: 索引字段设置
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <Alert>
               <Info className="h-4 w-4" />
               <AlertDescription>
-                索引字段用于匹配上传数据与数据库记录。系统将通过这些字段查找需要更新的记录。
+                索引字段用于匹配上传数据与数据库记录。左边选择上传表格字段，右边选择数据库字段，系统将通过这些字段查找需要更新的记录。
               </AlertDescription>
             </Alert>
 
-            {/* 已选择的索引字段 */}
+            {/* 双列字段映射 */}
             <div className="space-y-4">
-              <Label className="text-base font-medium">已选择的索引字段</Label>
-              <div className="flex flex-wrap gap-2">
-                {indexFields.map(field => {
-                  const fieldInfo = DATABASE_FIELDS.find(f => f.key === field);
-                  return (
-                    <Badge key={field} variant="secondary" className="px-3 py-1">
-                      {fieldInfo?.label || field}
-                      <button
-                        onClick={() => removeIndexField(field)}
-                        className="ml-2 hover:text-red-500"
+              <div className="flex items-center justify-between">
+                <Label className="text-base font-medium">索引字段设置</Label>
+                <Button variant="outline" size="sm" onClick={addIndexMapping}>
+                  <Plus className="w-4 h-4 mr-1" />
+                  添加字段
+                </Button>
+              </div>
+              
+              <div className="border rounded-lg">
+                {/* 表头 */}
+                <div className="flex bg-gray-50 border-b">
+                  <div className="flex-1 p-3 font-medium text-center border-r">
+                    <FileSpreadsheet className="w-4 h-4 inline mr-2" />
+                    上传表格字段
+                  </div>
+                  <div className="flex-1 p-3 font-medium text-center">
+                    <Database className="w-4 h-4 inline mr-2" />
+                    数据库字段
+                  </div>
+                  <div className="w-12 p-3 border-l"></div>
+                </div>
+                
+                {/* 字段行 */}
+                {indexMappings.map((mapping, idx) => (
+                  <div key={idx} className="flex border-b last:border-b-0">
+                    <div className="flex-1 p-2 border-r">
+                      <Select
+                        value={mapping.uploadField}
+                        onValueChange={(value) => updateIndexMapping(idx, 'uploadField', value)}
                       >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </Badge>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 添加索引字段 */}
-            {availableIndexFields.length > 0 && (
-              <div className="space-y-2">
-                <Label>添加索引字段</Label>
-                <Select onValueChange={addIndexField}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="选择要添加的字段" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableIndexFields.map(field => (
-                      <SelectItem key={field.key} value={field.key}>
-                        {field.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-            {/* 字段映射 */}
-            <div className="space-y-4">
-              <Label className="text-base font-medium">字段映射设置</Label>
-              <div className="border rounded-lg divide-y">
-                {indexFields.map(dbField => {
-                  const fieldInfo = DATABASE_FIELDS.find(f => f.key === dbField);
-                  return (
-                    <div key={dbField} className="flex items-center justify-between p-3">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline">{fieldInfo?.label || dbField}</Badge>
-                        <span className="text-sm text-gray-500">(数据库字段)</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm">=</span>
-                        <Select
-                          value={indexFieldMappings[dbField] || ''}
-                          onValueChange={(value) => {
-                            setIndexFieldMappings({ ...indexFieldMappings, [dbField]: value });
-                          }}
-                        >
-                          <SelectTrigger className="w-40">
-                            <SelectValue placeholder="选择上传字段" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {uploadFields.map(field => (
-                              <SelectItem key={field} value={field}>
-                                {field}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <span className="text-sm text-gray-500">(上传文件字段)</span>
-                      </div>
+                        <SelectTrigger>
+                          <SelectValue placeholder="选择上传字段" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {uploadFields.map(field => (
+                            <SelectItem key={field} value={field}>
+                              {field}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
-                  );
-                })}
+                    <div className="flex-1 p-2">
+                      <Select
+                        value={mapping.dbField}
+                        onValueChange={(value) => updateIndexMapping(idx, 'dbField', value)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="选择数据库字段" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {DATABASE_FIELDS.map(field => (
+                            <SelectItem key={field.key} value={field.key}>
+                              {field.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="w-12 p-2 flex items-center justify-center border-l">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeIndexMapping(idx)}
+                        className="text-red-500 hover:text-red-700"
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                
+                {indexMappings.length === 0 && (
+                  <div className="p-4 text-center text-gray-500">
+                    暂无索引字段，请点击"添加字段"按钮添加
+                  </div>
+                )}
               </div>
             </div>
 
@@ -421,7 +426,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
               </Button>
               <Button 
                 onClick={() => setStep(2)}
-                disabled={indexFields.length === 0 || Object.keys(indexFieldMappings).length !== indexFields.length}
+                disabled={indexMappings.length === 0 || indexMappings.some(m => !m.uploadField || !m.dbField)}
               >
                 下一步
                 <ArrowRight className="w-4 h-4 ml-2" />
@@ -431,99 +436,102 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
         </Card>
       )}
 
-      {/* 步骤2: 选择修改字段 */}
+      {/* 步骤2: 更新字段设置 */}
       {step === 2 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <RefreshCw className="w-5 h-5" />
-              步骤2: 选择修改字段
+              步骤2: 更新字段设置
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <Alert>
               <Info className="h-4 w-4" />
               <AlertDescription>
-                修改字段是指需要更新的字段。系统将用上传文件中的数据替换匹配到的数据库记录中的对应字段值。
+                更新字段是指需要更新的字段。系统将用上传文件中的数据替换匹配到的数据库记录中的对应字段值。
               </AlertDescription>
             </Alert>
 
-            {/* 已选择的修改字段 */}
+            {/* 双列字段映射 */}
             <div className="space-y-4">
-              <Label className="text-base font-medium">已选择的修改字段</Label>
-              <div className="flex flex-wrap gap-2">
-                {modifyFields.map(field => {
-                  const fieldInfo = DATABASE_FIELDS.find(f => f.key === field);
-                  return (
-                    <Badge key={field} variant="secondary" className="px-3 py-1">
-                      {fieldInfo?.label || field}
-                      <button
-                        onClick={() => removeModifyField(field)}
-                        className="ml-2 hover:text-red-500"
+              <div className="flex items-center justify-between">
+                <Label className="text-base font-medium">字段更新设置</Label>
+                <Button variant="outline" size="sm" onClick={addUpdateMapping}>
+                  <Plus className="w-4 h-4 mr-1" />
+                  添加字段
+                </Button>
+              </div>
+              
+              <div className="border rounded-lg">
+                {/* 表头 */}
+                <div className="flex bg-gray-50 border-b">
+                  <div className="flex-1 p-3 font-medium text-center border-r">
+                    <FileSpreadsheet className="w-4 h-4 inline mr-2" />
+                    上传表格字段
+                  </div>
+                  <div className="flex-1 p-3 font-medium text-center">
+                    <Database className="w-4 h-4 inline mr-2" />
+                    数据库字段
+                  </div>
+                  <div className="w-12 p-3 border-l"></div>
+                </div>
+                
+                {/* 字段行 */}
+                {updateMappings.map((mapping, idx) => (
+                  <div key={idx} className="flex border-b last:border-b-0">
+                    <div className="flex-1 p-2 border-r">
+                      <Select
+                        value={mapping.uploadField}
+                        onValueChange={(value) => updateUpdateMapping(idx, 'uploadField', value)}
                       >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </Badge>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 添加修改字段 */}
-            {availableModifyFields.length > 0 && (
-              <div className="space-y-2">
-                <Label>添加修改字段</Label>
-                <Select onValueChange={addModifyField}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="选择要添加的字段" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableModifyFields.map(field => (
-                      <SelectItem key={field.key} value={field.key}>
-                        {field.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-            {/* 字段映射 */}
-            <div className="space-y-4">
-              <Label className="text-base font-medium">字段映射设置</Label>
-              <div className="border rounded-lg divide-y">
-                {modifyFields.map(dbField => {
-                  const fieldInfo = DATABASE_FIELDS.find(f => f.key === dbField);
-                  return (
-                    <div key={dbField} className="flex items-center justify-between p-3">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline">{fieldInfo?.label || dbField}</Badge>
-                        <span className="text-sm text-gray-500">(数据库字段)</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm">=</span>
-                        <Select
-                          value={modifyFieldMappings[dbField] || ''}
-                          onValueChange={(value) => {
-                            setModifyFieldMappings({ ...modifyFieldMappings, [dbField]: value });
-                          }}
-                        >
-                          <SelectTrigger className="w-40">
-                            <SelectValue placeholder="选择上传字段" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {uploadFields.map(field => (
-                              <SelectItem key={field} value={field}>
-                                {field}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <span className="text-sm text-gray-500">(上传文件字段)</span>
-                      </div>
+                        <SelectTrigger>
+                          <SelectValue placeholder="选择上传字段" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {uploadFields.map(field => (
+                            <SelectItem key={field} value={field}>
+                              {field}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
-                  );
-                })}
+                    <div className="flex-1 p-2">
+                      <Select
+                        value={mapping.dbField}
+                        onValueChange={(value) => updateUpdateMapping(idx, 'dbField', value)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="选择数据库字段" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {DATABASE_FIELDS.map(field => (
+                            <SelectItem key={field.key} value={field.key}>
+                              {field.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="w-12 p-2 flex items-center justify-center border-l">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeUpdateMapping(idx)}
+                        className="text-red-500 hover:text-red-700"
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                
+                {updateMappings.length === 0 && (
+                  <div className="p-4 text-center text-gray-500">
+                    暂无更新字段，请点击"添加字段"按钮添加
+                  </div>
+                )}
               </div>
             </div>
 
@@ -534,7 +542,7 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
               </Button>
               <Button 
                 onClick={performMatch}
-                disabled={modifyFields.length === 0 || isLoading}
+                disabled={updateMappings.length === 0 || updateMappings.some(m => !m.uploadField || !m.dbField) || isLoading}
               >
                 {isLoading ? '匹配中...' : '执行匹配'}
                 <ArrowRight className="w-4 h-4 ml-2" />
