@@ -81,7 +81,7 @@ export default function DataUploadPage() {
   const [undoing, setUndoing] = useState(false);
 
   // 默认密码和存储键
-  const DEFAULT_PASSWORD = '226231';
+  const DEFAULT_PASSWORD = process.env.NEXT_PUBLIC_DB_VISIT_PW || '226231';
   const STORAGE_KEY = 'upload_password';
 
   // 获取当前密码

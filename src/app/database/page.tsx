@@ -53,13 +53,13 @@ export default function DatabasePage() {
   const [passwordError, setPasswordError] = useState('');
   const [showExportMenu, setShowExportMenu] = useState(false);
   
-  // 从 localStorage 读取密码，如果没有则使用默认密码
+  // 从 localStorage 读取密码，如果没有则使用环境变量默认密码
   const getStoredPassword = () => {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('database_password');
-      return stored || '226230';
+      return stored || process.env.NEXT_PUBLIC_DB_MODIFY_PW || '226230';
     }
-    return '226230';
+    return process.env.NEXT_PUBLIC_DB_MODIFY_PW || '226230';
   };
   
   const [currentPassword, setCurrentPassword] = useState(getStoredPassword);
