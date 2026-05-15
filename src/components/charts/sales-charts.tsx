@@ -84,7 +84,10 @@ export function AchievementRateChart({ data, title }: { data: ChartData[]; title
             <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={70} />
             <Tooltip 
               formatter={(value: number, name: string, props: any) => {
-                if (name === 'ratePercent') return [`${props.payload.originalRate.toFixed(1)}% (${props.payload.grade}-${props.payload.gradeLabel})`, '达成率'];
+                const payload = props?.payload;
+                if (name === 'ratePercent' && payload) {
+                  return [`${payload.originalRate?.toFixed(1) ?? value}% (${payload.grade ?? ''}-${payload.gradeLabel ?? ''})`, '达成率'];
+                }
                 return [value, name];
               }}
               labelFormatter={(label) => `${label}`}
