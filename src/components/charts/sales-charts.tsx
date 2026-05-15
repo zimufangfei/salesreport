@@ -97,10 +97,9 @@ export function AchievementRateChart({ data, title }: { data: ChartData[]; title
               <LabelList 
                 position="right" 
                 style={{ fontSize: 10, fill: '#374151' }} 
-                formatter={(v: number, props: any) => {
-                  const payload = props.payload;
-                  if (!payload) return '';
-                  return `${payload.originalRate.toFixed(0)}% [${payload.grade}]`;
+                formatter={(v: number) => {
+                  const rate = Math.round(v);
+                  return `${rate}%`;
                 }}
               />
               {chartData.map((entry, index) => (
