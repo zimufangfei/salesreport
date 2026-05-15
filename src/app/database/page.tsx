@@ -278,13 +278,12 @@ export default function DatabasePage() {
   // 导出CSV - 导出当前页
   const exportCurrentPage = () => {
     const headers = [
-      '年份', '季度', '指标类型', '指标名称', '单位', '南北中国区', '南北中国区负责人',
-      '大区', '职位类型', '姓名', '工号', '目标值', '实际值', '数据来源'
+      '绩效年度', '区域', '姓名', '工号', '职位类型', 'KPI名称', '单位', '季度', '季度目标', '季度业绩'
     ];
     const rows = data.map(d => [
-      d.year, d.quarter, d.metric_type, d.metric_name, d.unit, d.china_zone, d.china_zone_leader,
-      d.region, d.position_type, d.person_name, d.employee_id || '',
-      d.target_value ?? '', d.actual_value ?? '', d.data_source
+      d.year, d.region || '', d.person_name || '', d.employee_id || '',
+      d.position_type || '', d.metric_name, d.unit, d.quarter,
+      d.target_value ?? '', d.actual_value ?? ''
     ]);
     
     const csvContent = [headers, ...rows].map(row => row.join(',')).join('\n');
@@ -316,13 +315,12 @@ export default function DatabasePage() {
       const allData = json.data || [];
       
       const headers = [
-        '年份', '季度', '指标类型', '指标名称', '单位', '南北中国区', '南北中国区负责人',
-        '大区', '职位类型', '姓名', '工号', '目标值', '实际值', '数据来源'
+        '绩效年度', '区域', '姓名', '工号', '职位类型', 'KPI名称', '单位', '季度', '季度目标', '季度业绩'
       ];
       const rows = allData.map((d: SalesRecord) => [
-        d.year, d.quarter, d.metric_type, d.metric_name, d.unit, d.china_zone, d.china_zone_leader,
-        d.region, d.position_type, d.person_name, d.employee_id || '',
-        d.target_value ?? '', d.actual_value ?? '', d.data_source
+        d.year, d.region || '', d.person_name || '', d.employee_id || '',
+        d.position_type || '', d.metric_name, d.unit, d.quarter,
+        d.target_value ?? '', d.actual_value ?? ''
       ]);
       
       const csvContent = [headers, ...rows].map(row => row.join(',')).join('\n');
@@ -494,25 +492,8 @@ export default function DatabasePage() {
                     <FilterSelect column="year" options={filterOptions.years} value={filters.year} />
                   </th>
                   <th className="px-2 py-1">
-                    <SortableHeader column="quarter" label="季度" />
-                    <FilterSelect column="quarter" options={filterOptions.quarters} value={filters.quarter} />
-                  </th>
-                  <th className="px-2 py-1">
-                    <SortableHeader column="metric_name" label="KPI名称" />
-                    <FilterSelect column="metric_name" options={filterOptions.metric_names} value={filters.metric_name} />
-                  </th>
-                  <th className="px-2 py-2 text-left text-xs font-medium text-slate-700">单位</th>
-                  <th className="px-2 py-1">
-                    <SortableHeader column="china_zone" label="南北中国区" />
-                    <FilterSelect column="china_zone" options={filterOptions.china_zones} value={filters.china_zone} />
-                  </th>
-                  <th className="px-2 py-1">
                     <SortableHeader column="region" label="区域" />
                     <FilterSelect column="region" options={filterOptions.regions} value={filters.region} />
-                  </th>
-                  <th className="px-2 py-1">
-                    <SortableHeader column="position_type" label="职位类型" />
-                    <FilterSelect column="position_type" options={filterOptions.position_types} value={filters.position_type} />
                   </th>
                   <th className="px-2 py-1">
                     <SortableHeader column="person_name" label="姓名" />
@@ -522,59 +503,60 @@ export default function DatabasePage() {
                     <SortableHeader column="employee_id" label="工号" />
                   </th>
                   <th className="px-2 py-1">
+                    <SortableHeader column="position_type" label="职位类型" />
+                    <FilterSelect column="position_type" options={filterOptions.position_types} value={filters.position_type} />
+                  </th>
+                  <th className="px-2 py-1">
+                    <SortableHeader column="metric_name" label="KPI名称" />
+                    <FilterSelect column="metric_name" options={filterOptions.metric_names} value={filters.metric_name} />
+                  </th>
+                  <th className="px-2 py-2 text-left text-xs font-medium text-slate-700">单位</th>
+                  <th className="px-2 py-1">
+                    <SortableHeader column="quarter" label="季度" />
+                    <FilterSelect column="quarter" options={filterOptions.quarters} value={filters.quarter} />
+                  </th>
+                  <th className="px-2 py-1">
                     <SortableHeader column="target_value" label="季度目标" />
                   </th>
                   <th className="px-2 py-1">
                     <SortableHeader column="actual_value" label="季度业绩" />
                   </th>
-                  <th className="px-2 py-2 text-left text-xs font-medium text-slate-700">达成率</th>
                   <th className="px-2 py-2 text-left text-xs font-medium text-slate-700">操作</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-slate-200">
                 {loading ? (
                   <tr>
-                    <td colSpan={15} className="px-4 py-8 text-center text-slate-500">
+                    <td colSpan={12} className="px-4 py-8 text-center text-slate-500">
                       加载中...
                     </td>
                   </tr>
                 ) : data.length === 0 ? (
                   <tr>
-                    <td colSpan={15} className="px-4 py-8 text-center text-slate-500">
+                    <td colSpan={12} className="px-4 py-8 text-center text-slate-500">
                       暂无数据
                     </td>
                   </tr>
                 ) : (
                   data.map((row, index) => {
-                    const rate = row.target_value && row.actual_value 
-                      ? (row.actual_value / row.target_value * 100).toFixed(1)
-                      : '-';
                     return (
                       <tr key={row.id || index} className="hover:bg-slate-50">
                         <td className="px-2 py-2 text-xs text-slate-500">
                           {(page - 1) * pageSize + index + 1}
                         </td>
                         <td className="px-2 py-2 text-xs text-slate-900">{row.year}</td>
-                        <td className="px-2 py-2 text-xs text-slate-900">{row.quarter}</td>
-                        <td className="px-2 py-2 text-xs text-slate-900">{row.metric_name}</td>
-                        <td className="px-2 py-2 text-xs text-slate-500">{row.unit}</td>
-                        <td className="px-2 py-2 text-xs text-slate-900">{row.china_zone || '-'}</td>
                         <td className="px-2 py-2 text-xs text-slate-900">{row.region || '-'}</td>
-                        <td className="px-2 py-2 text-xs text-slate-500">{row.position_type || '-'}</td>
                         <td className="px-2 py-2 text-xs text-slate-900 font-medium">{row.person_name || '-'}</td>
                         <td className="px-2 py-2 text-xs text-slate-500">{row.employee_id || '-'}</td>
+                        <td className="px-2 py-2 text-xs text-slate-500">{row.position_type || '-'}</td>
+                        <td className="px-2 py-2 text-xs text-slate-900">{row.metric_name}</td>
+                        <td className="px-2 py-2 text-xs text-slate-500">{row.unit}</td>
+                        <td className="px-2 py-2 text-xs text-slate-900">{row.quarter}</td>
                         <td className="px-2 py-2 text-xs text-slate-900 text-right font-mono">
                           {formatNumber(row.target_value)}
                         </td>
                         <td className="px-2 py-2 text-xs text-slate-900 text-right font-mono">
                           {formatNumber(row.actual_value)}
-                        </td>
-                        <td className="px-2 py-2 text-xs text-right font-mono">
-                          {rate !== '-' ? (
-                            <span className={parseFloat(rate) >= 100 ? 'text-green-600 font-medium' : parseFloat(rate) >= 80 ? 'text-amber-600' : 'text-red-600'}>
-                              {rate}%
-                            </span>
-                          ) : '-'}
                         </td>
                         <td className="px-2 py-2 text-xs">
                           <div className="flex items-center gap-1">
