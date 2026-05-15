@@ -587,8 +587,11 @@ export default function PerformancePage() {
                             <div key={region} className="space-y-1">
                               <div className="flex justify-between text-xs">
                                 <span>{region}</span>
-                                <span className={data.rate >= 1 ? 'text-green-600 font-medium' : data.rate >= 0.8 ? 'text-yellow-600' : 'text-red-600'}>
-                                  {formatRate(data.rate)} ({formatNumber(data.actual)}/{formatNumber(data.target)})
+                                <span>
+                                  <span className={data.rate >= 1 ? 'text-green-600 font-medium' : data.rate >= 0.8 ? 'text-yellow-600' : 'text-red-600'}>
+                                    {formatRate(data.rate)}
+                                  </span>
+                                  <span className="text-gray-700"> ({formatNumber(data.actual)}/{formatNumber(data.target)})</span>
                                 </span>
                               </div>
                               <Progress 
