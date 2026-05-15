@@ -116,19 +116,10 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
 
   // 初始化索引字段映射
   useEffect(() => {
-    console.log('=== 索引字段初始化 ===');
-    console.log('uploadFields:', uploadFields);
-    console.log('uploadData length:', uploadData.length);
-    if (uploadData.length > 0) {
-      console.log('uploadData[0]:', uploadData[0]);
-    }
-    
     const mappings: FieldMapping[] = DEFAULT_INDEX_FIELDS.map(dbField => {
       // 先通过映射表找到对应的上传字段
       const mappedUploadField = Object.entries(UPLOAD_COLUMN_MAPPING)
         .find(([_, db]) => db === dbField)?.[0] || '';
-      
-      console.log(`  dbField: ${dbField}, mappedUploadField: ${mappedUploadField}, inUploadFields: ${uploadFields.includes(mappedUploadField)}`);
       
       // 检查上传数据中是否存在该字段
       const uploadField = uploadFields.includes(mappedUploadField) 
@@ -139,13 +130,11 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
             dbField.toLowerCase().includes(f.toLowerCase())
           ) || '';
       
-      console.log(`  -> 最终 uploadField: ${uploadField}`);
       return { uploadField, dbField };
     });
     
-    console.log('最终 mappings:', mappings);
     setIndexMappings(mappings);
-  }, [uploadFields, uploadData.length]);
+  }, [uploadFields]);
 
   // 初始化更新字段映射（除索引字段外的其他字段）
   useEffect(() => {
@@ -232,20 +221,10 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
     const matched: { upload: UploadRecord; database: DatabaseRecord[] }[] = [];
     const unmatched: UploadRecord[] = [];
 
-    // 调试信息
-    console.log('=== 匹配调试信息 ===');
-    console.log('上传数据条数:', uploadData.length);
-    console.log('数据库数据条数:', databaseRecords.length);
-    console.log('索引字段映射:', indexMappings);
-    if (uploadData[0]) console.log('上传数据字段:', Object.keys(uploadData[0]));
-    console.log('第一条上传数据:', uploadData[0]);
-    console.log('第一条数据库数据:', databaseRecords[0]);
-
-    uploadData.forEach((uploadRecord, uploadIndex) => {
+    uploadData.forEach((uploadRecord) => {
       // 构建匹配条件
       const conditions: Record<string, any> = {};
       let allConditionsMet = true;
-      let missingFields: string[] = [];
 
       indexMappings.forEach(({ uploadField, dbField }) => {
         if (uploadField && dbField) {
@@ -254,18 +233,11 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
             conditions[dbField] = value;
           } else {
             allConditionsMet = false;
-            missingFields.push(`${uploadField}->${dbField} (值: ${value})`);
           }
         } else {
           allConditionsMet = false;
-          missingFields.push(`字段未设置: uploadField=${uploadField}, dbField=${dbField}`);
         }
       });
-
-      // 调试：打印前3条记录的匹配条件
-      if (uploadIndex < 3) {
-        console.log(`上传记录 ${uploadIndex} 匹配条件:`, conditions, 'allConditionsMet:', allConditionsMet, 'missingFields:', missingFields);
-      }
 
       if (!allConditionsMet || Object.keys(conditions).length === 0) {
         unmatched.push(uploadRecord);
@@ -279,24 +251,12 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
           
           // 处理数值类型比较
           if (typeof value === 'number' || typeof dbValue === 'number') {
-            const match = Number(dbValue) === Number(value);
-            if (!match && uploadIndex < 3) {
-              console.log(`  字段 ${key}: 数据库值 "${dbValue}" vs 上传值 "${value}" 不匹配`);
-            }
-            return match;
+            return Number(dbValue) === Number(value);
           }
           // 字符串比较（忽略前后空格）
-          const match = String(dbValue).trim() === String(value).trim();
-          if (!match && uploadIndex < 3) {
-            console.log(`  字段 ${key}: 数据库值 "${dbValue}" vs 上传值 "${value}" 不匹配`);
-          }
-          return match;
+          return String(dbValue).trim() === String(value).trim();
         });
       });
-
-      if (uploadIndex < 3) {
-        console.log(`上传记录 ${uploadIndex} 匹配到 ${matchingRecords.length} 条数据库记录`);
-      }
 
       if (matchingRecords.length > 0) {
         matched.push({ upload: uploadRecord, database: matchingRecords });
@@ -304,9 +264,6 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
         unmatched.push(uploadRecord);
       }
     });
-
-    console.log('最终匹配结果: 成功', matched.length, '条，未匹配', unmatched.length, '条');
-    console.log('匹配到的数据库记录总数:', matched.reduce((sum, m) => sum + m.database.length, 0));
 
     setMatchResults({ matched, unmatched });
     setStep(2);
