@@ -27,7 +27,7 @@ export function Navbar() {
 
   const navItems = [
     { href: '/', label: '仪表盘', icon: LayoutDashboard },
-    { href: '/performance', label: '业绩分析', icon: BarChart3 },
+    { href: '/performance', label: '业绩报表', icon: BarChart3 },
     { href: '/ranking', label: '龙虎榜', icon: Trophy },
     { href: '/table', label: '数据表格', icon: Table2 },
     { href: '/upload', label: '数据上传', icon: Upload },
@@ -39,7 +39,7 @@ export function Navbar() {
       <div className="container mx-auto px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <h1 className="text-xl font-bold text-slate-800">销售业绩分析报表</h1>
+            <h1 className="text-xl font-bold text-slate-800">销售业绩报表</h1>
             <Badge variant={initialized ? 'default' : 'secondary'} className={initialized ? 'bg-green-600' : ''}>
               {initialized ? '已初始化' : '初始化中...'}
             </Badge>

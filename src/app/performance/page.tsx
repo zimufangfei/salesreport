@@ -362,7 +362,7 @@ export default function PerformancePage() {
             {/* 中国区图表展示 */}
             <Card>
               <CardHeader>
-                <CardTitle>中国区业绩分析</CardTitle>
+                <CardTitle>中国区业绩报表</CardTitle>
                 <CardDescription>目标与业绩对比、达成率可视化</CardDescription>
               </CardHeader>
               <CardContent>
