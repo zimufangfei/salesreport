@@ -526,10 +526,10 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                   <span className="font-medium">匹配成功</span>
                 </div>
                 <div className="text-2xl font-bold text-green-700">
-                  {matchResults.matched.length} 条记录
+                  {matchResults.matched.reduce((sum, m) => sum + m.database.length, 0)} 条
                 </div>
                 <div className="text-sm text-green-600 mt-1">
-                  共找到 {matchResults.matched.reduce((sum, m) => sum + m.database.length, 0)} 条数据库记录
+                  上传记录 {matchResults.matched.length} 条 × 匹配到的数据库记录
                 </div>
               </div>
               <div className="border rounded-lg p-4 bg-orange-50">
@@ -538,15 +538,22 @@ export function DataMatchingPage({ uploadData, mode, onBack, onComplete }: DataM
                   <span className="font-medium">未匹配</span>
                 </div>
                 <div className="text-2xl font-bold text-orange-700">
-                  {matchResults.unmatched.length} 条记录
+                  {matchResults.unmatched.length} 条
                 </div>
-                {mode === 'upsert' && (
-                  <div className="text-sm text-orange-600 mt-1">
-                    将作为新记录插入数据库
-                  </div>
-                )}
+                <div className="text-sm text-orange-600 mt-1">
+                  上传记录未找到匹配
+                </div>
               </div>
             </div>
+
+            {/* 匹配说明 */}
+            <Alert className="bg-blue-50 border-blue-200">
+              <Info className="h-4 w-4 text-blue-600" />
+              <AlertDescription className="text-blue-700">
+                <strong>匹配逻辑说明：</strong>对于上传表格中的每一条记录，用索引字段的值在数据库中查找匹配记录。
+                找到几条便匹配到几条。最终匹配到的记录条数 = 所有上传记录匹配到的数据库记录之和。
+              </AlertDescription>
+            </Alert>
 
             {/* 匹配记录预览 */}
             {matchResults.matched.length > 0 && (
