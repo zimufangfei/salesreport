@@ -304,7 +304,7 @@ export default function DashboardPage() {
                     if (!data) return null;
                     const isChina = zone === '中国区';
                     return (
-                      <div key={zone} className={`space-y-1 ${isChina ? 'bg-blue-50 p-2 rounded-lg' : ''}`}>
+                      <div key={zone} className={`space-y-1.5 ${isChina ? 'bg-blue-50 p-3 rounded-lg mb-2' : 'py-1'}`}>
                         <div className="flex justify-between text-xs">
                           <span className={isChina ? 'font-bold' : ''}>{zone}</span>
                           <span className={data.rate >= 1 ? 'text-green-600 font-medium' : data.rate >= 0.8 ? 'text-yellow-600' : 'text-red-600'}>
@@ -313,7 +313,7 @@ export default function DashboardPage() {
                         </div>
                         <Progress 
                           value={Math.min(data.rate * 100, 100)} 
-                          className={`${isChina ? 'h-3' : 'h-2'} ${data.rate >= 1 ? '[&>div]:bg-green-500' : data.rate >= 0.8 ? '[&>div]:bg-yellow-500' : '[&>div]:bg-red-500'}`}
+                          className={`${isChina ? 'h-5' : 'h-3'} ${data.rate >= 1 ? '[&>div]:bg-green-500' : data.rate >= 0.8 ? '[&>div]:bg-yellow-500' : '[&>div]:bg-red-500'}`}
                         />
                       </div>
                     );
@@ -330,7 +330,7 @@ export default function DashboardPage() {
                     if (!data) return null;
                     const isChina = zone === '中国区';
                     return (
-                      <div key={zone} className={`space-y-1 ${isChina ? 'bg-purple-50 p-2 rounded-lg' : ''}`}>
+                      <div key={zone} className={`space-y-1.5 ${isChina ? 'bg-purple-50 p-3 rounded-lg mb-2' : 'py-1'}`}>
                         <div className="flex justify-between text-xs">
                           <span className={isChina ? 'font-bold' : ''}>{zone}</span>
                           <span className={data.rate >= 1 ? 'text-green-600 font-medium' : data.rate >= 0.8 ? 'text-yellow-600' : 'text-red-600'}>
@@ -339,7 +339,7 @@ export default function DashboardPage() {
                         </div>
                         <Progress 
                           value={Math.min(data.rate * 100, 100)} 
-                          className={`${isChina ? 'h-3' : 'h-2'} ${data.rate >= 1 ? '[&>div]:bg-green-500' : data.rate >= 0.8 ? '[&>div]:bg-yellow-500' : '[&>div]:bg-red-500'}`}
+                          className={`${isChina ? 'h-5' : 'h-3'} ${data.rate >= 1 ? '[&>div]:bg-green-500' : data.rate >= 0.8 ? '[&>div]:bg-yellow-500' : '[&>div]:bg-red-500'}`}
                         />
                       </div>
                     );
@@ -356,7 +356,7 @@ export default function DashboardPage() {
                     if (!data) return null;
                     const isChina = zone === '中国区';
                     return (
-                      <div key={zone} className={`space-y-1 ${isChina ? 'bg-orange-50 p-2 rounded-lg' : ''}`}>
+                      <div key={zone} className={`space-y-1.5 ${isChina ? 'bg-orange-50 p-3 rounded-lg mb-2' : 'py-1'}`}>
                         <div className="flex justify-between text-xs">
                           <span className={isChina ? 'font-bold' : ''}>{zone}</span>
                           <span className={data.rate >= 1 ? 'text-green-600 font-medium' : data.rate >= 0.8 ? 'text-yellow-600' : 'text-red-600'}>
@@ -365,7 +365,7 @@ export default function DashboardPage() {
                         </div>
                         <Progress 
                           value={Math.min(data.rate * 100, 100)} 
-                          className={`${isChina ? 'h-3' : 'h-2'} ${data.rate >= 1 ? '[&>div]:bg-green-500' : data.rate >= 0.8 ? '[&>div]:bg-yellow-500' : '[&>div]:bg-red-500'}`}
+                          className={`${isChina ? 'h-5' : 'h-3'} ${data.rate >= 1 ? '[&>div]:bg-green-500' : data.rate >= 0.8 ? '[&>div]:bg-yellow-500' : '[&>div]:bg-red-500'}`}
                         />
                       </div>
                     );
