@@ -224,12 +224,12 @@ export default function DashboardPage() {
 
         {/* 中国区汇总 */}
         {(() => {
-          // 计算中国区汇总：南北中国区之和（取 position_type='高级大区经理' 的数据）
+          // 计算中国区汇总：南北中国区之和
           const chinaSummary: Record<string, { target: number; actual: number }> = {};
           
-          // 医院植入量和渠道销售：取南北中国区负责人的数据
-          const zoneLeaders = salesData.filter(d => d.position_type === '高级大区经理');
-          zoneLeaders.forEach(d => {
+          // 医院植入量和渠道销售：取 region='南中国区' 或 '北中国区' 的数据之和
+          const zoneData = salesData.filter(d => d.region === '南中国区' || d.region === '北中国区');
+          zoneData.forEach(d => {
             if (d.metric_type !== 'new_hospital') { // 新医院开发单独处理
               if (!chinaSummary[d.metric_type]) {
                 chinaSummary[d.metric_type] = { target: 0, actual: 0 };
@@ -302,12 +302,12 @@ export default function DashboardPage() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {['北中国区', '南中国区'].map(zone => {
-                // 取该区域负责人的数据（position_type='高级大区经理' 且 region=zone）
-                const leaderData = salesData.filter(d => d.position_type === '高级大区经理' && d.region === zone);
+                // 取 region='南中国区'/'北中国区' 的数据（不限制 position_type）
+                const zoneData = salesData.filter(d => d.region === zone);
                 
                 // 按指标聚合
                 const metricSummary: Record<string, { target: number; actual: number }> = {};
-                leaderData.forEach(d => {
+                zoneData.forEach(d => {
                   if (d.metric_type !== 'new_hospital') { // 新医院开发单独处理
                     if (!metricSummary[d.metric_type]) {
                       metricSummary[d.metric_type] = { target: 0, actual: 0 };

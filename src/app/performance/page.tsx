@@ -103,7 +103,7 @@ export default function PerformancePage() {
 
   // 聚合计算中国区数据
   // 新医院开发：取各大区经理业绩之和
-  // 其他指标：取南北中国区负责人业绩之和
+  // 其他指标：取 region='南中国区'/'北中国区' 的数据之和
   const chinaZoneAggregated = useMemo(() => {
     const result: Record<MetricType, { target: number; actual: number }> = {
       channel_sales: { target: 0, actual: 0 },
@@ -119,9 +119,9 @@ export default function PerformancePage() {
         result.new_hospital.actual += Number(item.actual_value) || 0;
       });
     
-    // 其他指标：取南北中国区负责人的数据
+    // 其他指标：取 region='南中国区'/'北中国区' 的数据之和
     salesData
-      .filter(item => item.position_type === '高级大区经理' && item.metric_type !== 'new_hospital')
+      .filter(item => (item.region === '南中国区' || item.region === '北中国区') && item.metric_type !== 'new_hospital')
       .forEach(item => {
         result[item.metric_type].target += Number(item.target_value) || 0;
         result[item.metric_type].actual += Number(item.actual_value) || 0;
@@ -132,16 +132,16 @@ export default function PerformancePage() {
 
   // 聚合计算南北中国区数据
   // 新医院开发：取该区域内各大区经理数据之和
-  // 其他指标：取高级大区经理的数据
+  // 其他指标：取 region='南中国区'/'北中国区' 的数据
   const chinaZoneData = useMemo(() => {
     const result: Record<string, Record<MetricType, { target: number; actual: number }>> = {
       '北中国区': { channel_sales: { target: 0, actual: 0 }, new_hospital: { target: 0, actual: 0 }, hospital_implant: { target: 0, actual: 0 } },
       '南中国区': { channel_sales: { target: 0, actual: 0 }, new_hospital: { target: 0, actual: 0 }, hospital_implant: { target: 0, actual: 0 } },
     };
     
-    // 医院植入量和渠道销售：取高级大区经理的数据
+    // 医院植入量和渠道销售：取 region='南中国区'/'北中国区' 的数据
     salesData
-      .filter(item => item.position_type === '高级大区经理' && item.metric_type !== 'new_hospital' && item.region)
+      .filter(item => (item.region === '南中国区' || item.region === '北中国区') && item.metric_type !== 'new_hospital' && item.region)
       .forEach(item => {
         const zone = item.region!; // 南中国区或北中国区
         if (result[zone]) {

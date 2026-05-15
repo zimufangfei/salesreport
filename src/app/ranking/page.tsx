@@ -181,7 +181,7 @@ export default function RankingPage() {
 
   // 计算南北中国区排名
   // 新医院开发：取该区域内各大区经理数据之和
-  // 其他指标：取高级大区经理的数据
+  // 其他指标：取 region='南中国区'/'北中国区' 的数据
   const calculateChinaZoneRanking = (
     metricType: MetricType,
     sortBy: 'achievement' | 'actual'
@@ -207,17 +207,20 @@ export default function RankingPage() {
         });
       });
     } else {
-      // 其他指标：取高级大区经理的数据
-      const data = salesData.filter(d => 
-        d.metric_type === metricType && 
-        d.position_type === '高级大区经理'
-      );
-      data.forEach(d => {
+      // 其他指标：取 region='南中国区'/'北中国区' 的数据
+      const zones = ['北中国区', '南中国区'];
+      zones.forEach(zone => {
+        const zoneData = salesData.filter(d => 
+          d.metric_type === metricType && 
+          d.region === zone
+        );
+        const target = zoneData.reduce((sum, d) => sum + Number(d.target_value), 0);
+        const actual = zoneData.reduce((sum, d) => sum + Number(d.actual_value), 0);
         result.push({
-          name: d.region || '',
-          target: Number(d.target_value),
-          actual: Number(d.actual_value),
-          rate: Number(d.target_value) > 0 ? Number(d.actual_value) / Number(d.target_value) : 0,
+          name: zone,
+          target,
+          actual,
+          rate: target > 0 ? actual / target : 0,
         });
       });
     }
