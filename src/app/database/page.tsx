@@ -53,25 +53,17 @@ export default function DatabasePage() {
   const [passwordError, setPasswordError] = useState('');
   const [showExportMenu, setShowExportMenu] = useState(false);
   
-  // 从 localStorage 读取密码，如果没有则使用环境变量默认密码
-  const getStoredPassword = () => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('database_password');
-      return stored || process.env.NEXT_PUBLIC_DB_MODIFY_PW || '226230';
-    }
-    return process.env.NEXT_PUBLIC_DB_MODIFY_PW || '226230';
-  };
-  
-  const [currentPassword, setCurrentPassword] = useState(getStoredPassword);
+  // 使用环境变量默认密码，不保存到 localStorage
+  const DEFAULT_PASSWORD = process.env.NEXT_PUBLIC_DB_MODIFY_PW || '226230';
+  const [currentPassword, setCurrentPassword] = useState(DEFAULT_PASSWORD);
   const [showChangePassword, setShowChangePassword] = useState(false);
   
-  // 修改密码处理函数
+  // 修改密码处理函数（仅当前会话有效，不保存）
   const handleChangePassword = (oldPassword: string, newPassword: string): boolean => {
     if (oldPassword !== currentPassword) {
       return false;
     }
     setCurrentPassword(newPassword);
-    localStorage.setItem('database_password', newPassword);
     return true;
   };
   

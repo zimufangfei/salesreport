@@ -80,19 +80,9 @@ export default function DataUploadPage() {
   } | null>(null);
   const [undoing, setUndoing] = useState(false);
 
-  // 默认密码和存储键
+  // 默认密码（不保存到 localStorage，每次需重新输入）
   const DEFAULT_PASSWORD = process.env.NEXT_PUBLIC_DB_VISIT_PW || '226231';
-  const STORAGE_KEY = 'upload_password';
-
-  // 获取当前密码
   const [currentPassword, setCurrentPassword] = useState(DEFAULT_PASSWORD);
-  
-  useEffect(() => {
-    const savedPassword = localStorage.getItem(STORAGE_KEY);
-    if (savedPassword) {
-      setCurrentPassword(savedPassword);
-    }
-  }, []);
 
   // 验证密码
   const handlePasswordSubmit = () => {
@@ -104,12 +94,11 @@ export default function DataUploadPage() {
     }
   };
   
-  // 修改密码
+  // 修改密码（仅当前会话有效，不保存）
   const handleChangePassword = (oldPassword: string, newPassword: string) => {
     if (oldPassword !== currentPassword) {
       return false;
     }
-    localStorage.setItem(STORAGE_KEY, newPassword);
     setCurrentPassword(newPassword);
     return true;
   };
