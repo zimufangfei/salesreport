@@ -53,8 +53,8 @@ export default function DatabasePage() {
   const [passwordError, setPasswordError] = useState('');
   const [showExportMenu, setShowExportMenu] = useState(false);
   
-  // 使用环境变量默认密码，不保存到 localStorage
-  const DEFAULT_PASSWORD = process.env.NEXT_PUBLIC_DB_MODIFY_PW || '226230';
+  // 密码从环境变量读取，不保存到 localStorage
+  const DEFAULT_PASSWORD = process.env.NEXT_PUBLIC_DB_MODIFY_PW || '';
   const [currentPassword, setCurrentPassword] = useState(DEFAULT_PASSWORD);
   const [showChangePassword, setShowChangePassword] = useState(false);
   

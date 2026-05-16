@@ -80,8 +80,8 @@ export default function DataUploadPage() {
   } | null>(null);
   const [undoing, setUndoing] = useState(false);
 
-  // 默认密码（不保存到 localStorage，每次需重新输入）
-  const DEFAULT_PASSWORD = process.env.NEXT_PUBLIC_DB_VISIT_PW || '226231';
+  // 密码从环境变量读取，不保存到 localStorage
+  const DEFAULT_PASSWORD = process.env.NEXT_PUBLIC_DB_VISIT_PW || '';
   const [currentPassword, setCurrentPassword] = useState(DEFAULT_PASSWORD);
 
   // 验证密码
