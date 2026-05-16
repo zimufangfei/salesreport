@@ -23,27 +23,31 @@ const COLORS = ['#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'
 
 // 目标与业绩对比柱状图
 export function TargetActualChart({ data, title }: { data: ChartData[]; title: string }) {
+  // 计算Y轴标签的最大宽度
+  const maxValue = Math.max(...data.map(d => Math.max(d.target, d.actual)), 1);
+  const yAxisWidth = maxValue >= 10000 ? 50 : maxValue >= 1000 ? 45 : 40;
+
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm sm:text-base">{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={data} margin={{ top: 30, right: 30, left: 40, bottom: 5 }} barCategoryGap="30%">
+        <ResponsiveContainer width="100%" height={280}>
+          <BarChart data={data} margin={{ top: 25, right: 5, left: 5, bottom: 5 }} barCategoryGap="15%">
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-            <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-            <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => formatNumber(v)} />
-            <Tooltip 
+            <XAxis dataKey="name" tick={{ fontSize: 9 }} interval={0} angle={-20} textAnchor="end" height={45} />
+            <YAxis tick={{ fontSize: 9 }} tickFormatter={(v) => formatNumber(v)} width={yAxisWidth} />
+            <Tooltip
               formatter={(value: number, name: string) => [formatNumber(value), name === 'target' ? '目标' : '业绩']}
               labelFormatter={(label) => `${label}`}
             />
-            <Legend formatter={(value) => value === 'target' ? '目标' : '业绩'} />
-            <Bar dataKey="target" fill="#94a3b8" name="target" radius={[4, 4, 0, 0]} barSize={24}>
-              <LabelList position="top" style={{ fontSize: 10, fill: '#64748b' }} formatter={(v: number) => formatNumber(v)} />
+            <Legend formatter={(value) => value === 'target' ? '目标' : '业绩'} wrapperStyle={{ fontSize: '10px' }} />
+            <Bar dataKey="target" fill="#94a3b8" name="target" radius={[4, 4, 0, 0]} barSize={16}>
+              <LabelList position="top" style={{ fontSize: 8, fill: '#64748b' }} formatter={(v: number) => formatNumber(v)} />
             </Bar>
-            <Bar dataKey="actual" fill="#3b82f6" name="actual" radius={[4, 4, 0, 0]} barSize={24}>
-              <LabelList position="top" style={{ fontSize: 10, fill: '#3b82f6' }} formatter={(v: number) => formatNumber(v)} />
+            <Bar dataKey="actual" fill="#3b82f6" name="actual" radius={[4, 4, 0, 0]} barSize={16}>
+              <LabelList position="top" style={{ fontSize: 8, fill: '#3b82f6' }} formatter={(v: number) => formatNumber(v)} />
             </Bar>
           </BarChart>
         </ResponsiveContainer>
@@ -67,23 +71,33 @@ export function AchievementRateChart({ data, title }: { data: ChartData[]; title
     };
   }).sort((a, b) => b.originalRate - a.originalRate);
 
+  // 计算Y轴标签的最大宽度
+  const maxNameLength = Math.max(...chartData.map(d => d.name?.length || 0), 0);
+  const yAxisWidth = Math.max(60, Math.min(100, maxNameLength * 10 + 10));
+
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{title + '（%）'}</CardTitle>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm sm:text-base">{title + '（%）'}</CardTitle>
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={Math.max(200, chartData.length * 35 + 40)}>
-          <BarChart 
-            data={chartData} 
+          <BarChart
+            data={chartData}
             layout="vertical"
-            margin={{ top: 5, right: 80, left: 80, bottom: 5 }}
+            margin={{ top: 5, right: 50, left: 5, bottom: 5 }}
             barCategoryGap="10%"
           >
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-            <XAxis type="number" domain={[0, 150]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
-            <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={70} />
-            <Tooltip 
+            <XAxis type="number" domain={[0, 150]} tick={{ fontSize: 9 }} tickFormatter={(v) => `${v}%`} />
+            <YAxis 
+              type="category" 
+              dataKey="name" 
+              tick={{ fontSize: 9 }} 
+              width={yAxisWidth}
+              interval={0}
+            />
+            <Tooltip
               formatter={(value: number, name: string, props: any) => {
                 const payload = props?.payload;
                 if (name === 'ratePercent' && payload) {
@@ -93,11 +107,11 @@ export function AchievementRateChart({ data, title }: { data: ChartData[]; title
               }}
               labelFormatter={(label) => `${label}`}
             />
-            <ReferenceLine x={100} stroke="#ef4444" strokeDasharray="5 5" strokeWidth={2} label={{ value: '100%', position: 'top', fill: '#ef4444', fontSize: 10 }} />
-            <Bar dataKey="ratePercent" radius={[0, 4, 4, 0]} barSize={20}>
-              <LabelList 
-                position="right" 
-                style={{ fontSize: 10, fill: '#374151' }} 
+            <ReferenceLine x={100} stroke="#ef4444" strokeDasharray="5 5" strokeWidth={2} label={{ value: '100%', position: 'top', fill: '#ef4444', fontSize: 9 }} />
+            <Bar dataKey="ratePercent" radius={[0, 4, 4, 0]} barSize={16}>
+              <LabelList
+                position="right"
+                style={{ fontSize: 8, fill: '#374151' }}
                 formatter={(v: number) => {
                   const rate = Math.round(v);
                   return `${rate}%`;

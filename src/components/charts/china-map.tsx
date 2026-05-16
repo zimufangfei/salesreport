@@ -315,21 +315,21 @@ export default function ChinaMaps({ data, year, quarter }: ChinaMapsProps) {
           
           <TabsContent value={activeTab} className="mt-0">
             <div className="relative">
-              <div ref={chartRef} style={{ width: '100%', height: '550px' }} />
+              <div ref={chartRef} style={{ width: '100%', height: 'calc(100vw * 0.6)', minHeight: '300px', maxHeight: '550px' }} />
               
               {/* 悬浮信息卡片 - 显示大区数据 */}
               {hoverInfo && (
-                <div className="absolute top-4 right-4 bg-white/95 backdrop-blur-sm rounded-lg shadow-xl p-4 z-10 border border-slate-200 max-w-xs">
-                  <h4 className="font-bold text-lg mb-2 text-slate-800">{hoverInfo.region}</h4>
-                  <div className="text-xs text-slate-500 mb-2">
+                <div className="absolute top-2 right-2 sm:top-4 sm:right-4 bg-white/95 backdrop-blur-sm rounded-lg shadow-xl p-2 sm:p-4 z-10 border border-slate-200 w-32 sm:w-auto sm:max-w-xs">
+                  <h4 className="font-bold text-sm sm:text-lg mb-1 sm:mb-2 text-slate-800">{hoverInfo.region}</h4>
+                  <div className="text-xs text-slate-500 mb-1 sm:mb-2">
                     {year}年 {quarter ? `Q${quarter}` : '全年'}
                   </div>
-                  <div className="space-y-1.5 text-sm">
-                    <div className="flex justify-between">
+                  <div className="space-y-1 text-xs sm:text-sm">
+                    <div className="flex justify-between gap-2">
                       <span className="text-slate-500">目标:</span>
                       <span className="font-medium">{formatNumber(hoverInfo.target)}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex justify-between gap-2">
                       <span className="text-slate-500">业绩:</span>
                       <span className="font-medium text-blue-600">{formatNumber(hoverInfo.actual)}</span>
                     </div>

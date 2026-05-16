@@ -618,7 +618,7 @@ export default function PerformancePage() {
                   </CardHeader>
                   <CardContent>
                     {chartData.length > 0 ? (
-                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                      <div className="space-y-4">
                         <TargetActualChart data={chartData} title="目标与业绩对比" />
                         <AchievementRateChart data={chartData} title="达成率对比" />
                       </div>
