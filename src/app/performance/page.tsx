@@ -17,6 +17,7 @@ import {
 } from '@/types/sales';
 import { Loader2 } from 'lucide-react';
 import { PageNavigation } from '@/components/ui/page-navigation';
+import { useDevice } from '@/contexts/device-context';
 import {
   BarChart,
   Bar,
@@ -50,6 +51,7 @@ interface SalesDataItem {
 type TabType = 'china' | 'china_zone' | 'region' | 'person';
 
 export default function PerformancePage() {
+  const { isMobile } = useDevice();
   const prevQuarter = getPreviousQuarter();
   const [availableYears, setAvailableYears] = useState<number[]>([]);
   const [year, setYear] = useState<number | null>(prevQuarter.year);

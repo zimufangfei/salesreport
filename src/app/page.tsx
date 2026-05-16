@@ -17,6 +17,7 @@ import {
 import { PROVINCE_TO_CHINA_ZONE, PROVINCE_TO_REGION, CHINA_ZONES, REGIONS } from '@/lib/constants/regions';
 import { RefreshCw, Loader2 } from 'lucide-react';
 import { PageNavigation } from '@/components/ui/page-navigation';
+import { useDevice } from '@/contexts/device-context';
 
 interface SalesDataItem {
   id: number;
@@ -34,6 +35,7 @@ interface SalesDataItem {
 }
 
 export default function DashboardPage() {
+  const { isMobile } = useDevice();
   const [year, setYear] = useState(getCurrentQuarter().year);
   const [quarter, setQuarter] = useState<Quarter | null>(getPreviousQuarter().quarter); // 默认上一季度
   const [loading, setLoading] = useState(true);
@@ -295,7 +297,7 @@ export default function DashboardPage() {
             <CardDescription>中国区及南北中国区年度累计业绩占年度目标的比例</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className={`grid grid-cols-1 ${isMobile ? '' : 'md:grid-cols-3'} gap-6`}>
               {/* 医院植入量 */}
               <div className="space-y-3">
                 <h4 className="font-medium text-sm text-blue-600">医院植入量</h4>
@@ -467,7 +469,7 @@ export default function DashboardPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className={`grid grid-cols-1 ${isMobile ? '' : 'md:grid-cols-2'} gap-6`}>
               {['北中国区', '南中国区'].map(zone => {
                 // 取 region='南中国区'/'北中国区' 的数据（不限制 position_type）
                 const zoneData = salesData.filter(d => d.region === zone);

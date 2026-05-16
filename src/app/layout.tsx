@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Inspector } from 'react-dev-inspector';
 import { Navbar } from '@/components/layout/navbar';
+import { ClientProviders } from '@/components/providers/client-providers';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -67,11 +68,13 @@ export default function RootLayout({
   return (
     <html lang="zh-CN">
       <body className={`antialiased bg-slate-50`}>
-        {isDev && <Inspector />}
-        <Navbar />
-        <main>
-          {children}
-        </main>
+        <ClientProviders>
+          {isDev && <Inspector />}
+          <Navbar />
+          <main>
+            {children}
+          </main>
+        </ClientProviders>
       </body>
     </html>
   );
