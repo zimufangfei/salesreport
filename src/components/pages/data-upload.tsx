@@ -84,13 +84,24 @@ export default function DataUploadPage() {
   const DEFAULT_PASSWORD = process.env.NEXT_PUBLIC_DB_VISIT_PW || '';
   const [currentPassword, setCurrentPassword] = useState(DEFAULT_PASSWORD);
 
-  // 验证密码
-  const handlePasswordSubmit = () => {
-    if (password === currentPassword) {
-      setIsAuthenticated(true);
-      setPasswordError('');
-    } else {
-      setPasswordError('密码错误，请重新输入');
+  // 验证密码（通过 API 验证，密码不暴露在前端）
+  const handlePasswordSubmit = async () => {
+    try {
+      const res = await fetch('/api/auth/verify-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password, type: 'visit' }),
+      });
+      const result = await res.json();
+      if (result.success && result.valid) {
+        setIsAuthenticated(true);
+        setPasswordError('');
+        setCurrentPassword(password); // 保存当前会话密码用于修改密码功能
+      } else {
+        setPasswordError('密码错误，请重新输入');
+      }
+    } catch (error) {
+      setPasswordError('验证失败，请重试');
     }
   };
   

@@ -182,14 +182,25 @@ export default function DatabasePage() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  // 密码验证处理
-  const handlePasswordSubmit = (e: React.FormEvent) => {
+  // 密码验证处理（通过 API 验证，密码不暴露在前端）
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password === currentPassword) {
-      setIsAuthenticated(true);
-      setPasswordError('');
-    } else {
-      setPasswordError('密码错误，请重新输入');
+    try {
+      const res = await fetch('/api/auth/verify-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password, type: 'modify' }),
+      });
+      const result = await res.json();
+      if (result.success && result.valid) {
+        setIsAuthenticated(true);
+        setPasswordError('');
+        setCurrentPassword(password); // 保存当前会话密码用于修改密码功能
+      } else {
+        setPasswordError('密码错误，请重新输入');
+      }
+    } catch (error) {
+      setPasswordError('验证失败，请重试');
     }
   };
 
