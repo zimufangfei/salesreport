@@ -53,19 +53,9 @@ export default function DatabasePage() {
   const [passwordError, setPasswordError] = useState('');
   const [showExportMenu, setShowExportMenu] = useState(false);
   
-  // 密码从环境变量读取，不保存到 localStorage
-  const DEFAULT_PASSWORD = process.env.NEXT_PUBLIC_DB_MODIFY_PW || '';
-  const [currentPassword, setCurrentPassword] = useState(DEFAULT_PASSWORD);
+  // 密码状态（用户登录后保存的密码，用于当前会话验证）
+  const [currentPassword, setCurrentPassword] = useState('');
   const [showChangePassword, setShowChangePassword] = useState(false);
-  
-  // 修改密码处理函数（仅当前会话有效，不保存）
-  const handleChangePassword = (oldPassword: string, newPassword: string): boolean => {
-    if (oldPassword !== currentPassword) {
-      return false;
-    }
-    setCurrentPassword(newPassword);
-    return true;
-  };
   
   // 编辑记录处理
   const handleEdit = (record: SalesRecord) => {
@@ -633,8 +623,8 @@ export default function DatabasePage() {
       </Card>
       <PageNavigation />
       <ChangePasswordDialog
-        currentPassword={currentPassword}
-        onChangePassword={handleChangePassword}
+        passwordType="modify"
+        onPasswordChange={(newPassword) => setCurrentPassword(newPassword)}
         open={showChangePassword}
         onOpenChange={setShowChangePassword}
       />

@@ -14,16 +14,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 interface ChangePasswordDialogProps {
-  currentPassword: string;
-  onChangePassword: (oldPassword: string, newPassword: string) => boolean;
+  passwordType: 'modify' | 'visit'; // 用于调用对应的验证 API
+  onPasswordChange: (newPassword: string) => void; // 密码修改成功后的回调
   trigger?: ReactElement;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
 
 export function ChangePasswordDialog({
-  currentPassword,
-  onChangePassword,
+  passwordType,
+  onPasswordChange,
   trigger,
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
@@ -33,16 +33,13 @@ export function ChangePasswordDialog({
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   // 使用受控模式或内部状态
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
   const setOpen = controlledOnOpenChange || setInternalOpen;
 
-  const handleSubmit = () => {
-    if (oldPassword !== currentPassword) {
-      setError('原密码错误');
-      return;
-    }
+  const handleSubmit = async () => {
     if (newPassword !== confirmPassword) {
       setError('两次输入的新密码不一致');
       return;
@@ -52,15 +49,36 @@ export function ChangePasswordDialog({
       return;
     }
 
-    const success = onChangePassword(oldPassword, newPassword);
-    if (success) {
+    setLoading(true);
+    setError('');
+
+    try {
+      // 调用 API 验证原密码
+      const response = await fetch('/api/auth/verify-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: oldPassword, type: passwordType }),
+      });
+
+      const data = await response.json();
+
+      if (!data.valid) {
+        setError('原密码错误');
+        setLoading(false);
+        return;
+      }
+
+      // 原密码验证成功，更新密码
+      onPasswordChange(newPassword);
       setOldPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setError('');
       setOpen(false);
-    } else {
-      setError('修改密码失败');
+    } catch {
+      setError('验证失败，请重试');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -96,6 +114,7 @@ export function ChangePasswordDialog({
                 value={oldPassword}
                 onChange={(e) => setOldPassword(e.target.value)}
                 placeholder="请输入原密码"
+                autoComplete="current-password"
               />
             </div>
             <div className="space-y-2">
@@ -106,6 +125,7 @@ export function ChangePasswordDialog({
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="请输入新密码（至少6位）"
+                autoComplete="new-password"
               />
             </div>
             <div className="space-y-2">
@@ -116,6 +136,7 @@ export function ChangePasswordDialog({
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="请再次输入新密码"
+                autoComplete="new-password"
               />
             </div>
             {error && (
@@ -123,11 +144,11 @@ export function ChangePasswordDialog({
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={handleClose}>
+            <Button variant="outline" onClick={handleClose} disabled={loading}>
               取消
             </Button>
-            <Button onClick={handleSubmit}>
-              确认修改
+            <Button onClick={handleSubmit} disabled={loading}>
+              {loading ? '验证中...' : '确认修改'}
             </Button>
           </DialogFooter>
         </DialogContent>

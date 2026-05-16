@@ -68,6 +68,9 @@ export default function DataUploadPage() {
   // 修改密码对话框
   const [showChangePassword, setShowChangePassword] = useState(false);
   
+  // 密码状态（用户登录后保存的密码，用于当前会话验证）
+  const [currentPassword, setCurrentPassword] = useState('');
+  
   // 是否进入匹配流程
   const [showMatching, setShowMatching] = useState(false);
 
@@ -79,10 +82,6 @@ export default function DataUploadPage() {
     insertedIds?: number[];
   } | null>(null);
   const [undoing, setUndoing] = useState(false);
-
-  // 密码从环境变量读取，不保存到 localStorage
-  const DEFAULT_PASSWORD = process.env.NEXT_PUBLIC_DB_VISIT_PW || '';
-  const [currentPassword, setCurrentPassword] = useState(DEFAULT_PASSWORD);
 
   // 验证密码（通过 API 验证，密码不暴露在前端）
   const handlePasswordSubmit = async () => {
@@ -105,15 +104,6 @@ export default function DataUploadPage() {
     }
   };
   
-  // 修改密码（仅当前会话有效，不保存）
-  const handleChangePassword = (oldPassword: string, newPassword: string) => {
-    if (oldPassword !== currentPassword) {
-      return false;
-    }
-    setCurrentPassword(newPassword);
-    return true;
-  };
-
   // KPI名称映射到 metric_type
   const metricTypeMap: Record<string, string> = {
     '医院植入量-PFO': 'hospital_implant',
@@ -401,8 +391,8 @@ export default function DataUploadPage() {
                 验证密码
               </Button>
               <ChangePasswordDialog
-                currentPassword={currentPassword}
-                onChangePassword={handleChangePassword}
+                passwordType="visit"
+                onPasswordChange={(newPassword) => setCurrentPassword(newPassword)}
                 trigger={
                   <Button variant="link" className="w-full text-muted-foreground">
                     修改密码
@@ -426,8 +416,8 @@ export default function DataUploadPage() {
                 </Button>
               )}
               <ChangePasswordDialog
-                currentPassword={currentPassword}
-                onChangePassword={handleChangePassword}
+                passwordType="visit"
+                onPasswordChange={(newPassword) => setCurrentPassword(newPassword)}
                 trigger={
                   <Button variant="outline">
                     <Key className="mr-2 h-4 w-4" />
