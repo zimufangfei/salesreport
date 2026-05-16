@@ -380,6 +380,7 @@ export default function DataUploadPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handlePasswordSubmit()}
+                  autoComplete="new-password"
                 />
                 {passwordError && (
                   <p className="text-sm text-red-500">{passwordError}</p>

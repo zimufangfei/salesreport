@@ -396,6 +396,7 @@ export default function DatabasePage() {
                     className="w-full px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder="请输入密码"
                     autoFocus
+                    autoComplete="new-password"
                   />
                 </div>
                 {passwordError && (
@@ -714,6 +715,7 @@ export default function DatabasePage() {
                 value={deletePassword} 
                 onChange={(e) => setDeletePassword(e.target.value)}
                 placeholder="请输入密码"
+                autoComplete="new-password"
               />
             </div>
           </div>
