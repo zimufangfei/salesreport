@@ -1,6 +1,12 @@
 {
-  "name": "projects",
-  "version": "0.1.0",
+  "name": "sales-report",
+  "version": "1.0.0",
+  "description": "销售业绩分析报表 - 支持中国地图可视化、多维度业绩分析、季度销售龙虎榜",
+  "author": "zimufangfei",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zimufangfei/salesreport.git"
+  },
   "private": true,
   "scripts": {
     "build": "bash ./scripts/build.sh",
